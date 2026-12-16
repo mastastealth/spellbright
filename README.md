@@ -24,9 +24,11 @@ The deployable app is a **static site in [`site/`](site/)**. It runs on GitHub P
 ## Deploy to GitHub Pages
 
 1. Push this repository to GitHub with `main` as the default branch.
-2. In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. The workflow also tries to enable Pages automatically.
+2. In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. (This is a one-time setup step; the default `GITHUB_TOKEN` cannot create the Pages site itself.)
 3. The workflow in [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs the static-site tests and publishes `site/` on every push to `main`.
 4. Open `https://<your-user>.github.io/<repo>/`.
+
+This repository is already set up at **<https://mastastealth.github.io/spellbright/>**.
 
 All asset URLs are relative, so both project pages (`/<repo>/`) and user/organization pages (`/`) work. Hash routing (`#home`, `#practice`, `#words`, `#progress`) needs no server rewrites.
 
