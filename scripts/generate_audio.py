@@ -281,11 +281,6 @@ def main(argv: list[str] | None = None) -> int:
                 "overrides": overrides,
                 "generatedAt": (previous or {}).get("generatedAt") or datetime.now(timezone.utc).isoformat(timespec="seconds"),
             })
-            # No clips changed: keep per-grade voice metadata from Kokoro runs.
-            if previous:
-                for key in ("wordVoices", "kokoroOverrides"):
-                    if key in previous:
-                        config[key] = previous[key]
             manifest_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         print("audio is already up to date")
         return 0
@@ -310,11 +305,6 @@ def main(argv: list[str] | None = None) -> int:
             "overrides": overrides,
             "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         })
-        # Partial Phonon touch-ups must not erase the per-grade Kokoro metadata.
-        if only_terms and previous:
-            for key in ("wordVoices", "kokoroOverrides"):
-                if key in previous:
-                    config[key] = previous[key]
         manifest_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         if not only_terms:
             missing = [clip[3] for clip in all_clips if not clip[3].exists() or clip[3].stat().st_size == 0]
