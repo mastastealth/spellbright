@@ -110,21 +110,23 @@ The generator writes `site/audio/manifest.json` with the voice, model, format, e
 {
   "argue": "arg-yoo",
   "hat": "hat.",
-  "is": "is!"
+  "is": "is!",
+  "jar": "jar!"
 }
 ```
 
 - `hat` was nearly silent in the original batch → punctuation tweak `hat.`.
 - `is` picked up an extra trailing syllable → punctuation tweak `is!`.
 - `argue` was being pronounced like “argan” → phonetic respelling `arg-yoo`.
+- `jar` came out garbled (STT heard “charcoal”) → punctuation tweak `jar!`.
 
-All three were regenerated and checked against the local speech-to-text model (`Hat`, `Is`, `Argue`).
+All four were regenerated and checked against the local speech-to-text model (`Hat`, `Is`, `Argue`, `Jar`).
 
 To regenerate individual clips without touching the rest:
 
 ```sh
 python3 scripts/generate_audio.py --only argue
-python3 scripts/generate_audio.py --only is,hat
+python3 scripts/generate_audio.py --only is,hat,jar
 python3 scripts/generate_audio.py --only photosynthesis        # word + clue clip
 ```
 
@@ -258,13 +260,19 @@ Built from K12Reader’s free Grade 1–5 master spelling lists:
 
 | Grade | Source | Entries |
 | --- | --- | --- |
-| 1 | [Master list](https://www.k12reader.com/spelling/first-grade-master-spelling-list-r.pdf) | 288 → **287** (duplicate **not** removed) |
-| 2 | [Master list](https://stage.k12reader.com/spelling/2nd_grade_spelling_words_master_list.pdf) | **576** |
+| 1 | [Master list](https://www.k12reader.com/spelling/first-grade-master-spelling-list-r.pdf) | 287 + **me** moved here = **288** |
+| 2 | [Master list](https://stage.k12reader.com/spelling/2nd_grade_spelling_words_master_list.pdf) | 576 − **me** = **575** |
 | 3 | [Master list](https://www.k12reader.com/spelling/3rd-grade-spelling-master-list-r.pdf) | **576** |
 | 4 | [Master list](https://www.k12reader.com/spelling/Fourth-Grade-Master-Spelling-Lists.pdf) | **756** |
-| 5 | [Master list](https://www.k12reader.com/spelling/Fifth-Grade-Master-Spelling-Lists.pdf) | 756 → **755** (duplicate **exponent** removed) |
+| 5 | [Master list](https://www.k12reader.com/spelling/Fifth-Grade-Master-Spelling-Lists.pdf) | 756 − duplicate **exponent** = **755** |
 
-Totals: **2,950 entries**, **2,798 distinct spellings**, 36 weeks per grade. Grades 1–3 have 8 or 16 words per week; grades 4–5 have 21 words per week. Words repeated across grades stay as separate entries with separate schedules. Contractions: 27 in Grade 3, 1 each in Grades 4 and 5 (apostrophes auto-placed). 92 entries (84 distinct spellings) carry homophone sentence clues, including *affect/effect*, *cell/sell*, *cents/sense*, *close/clothes*, *dew/do/due*, *heard/herd*, *knight/night*, *principal/principle*, *root/route*, *sight/site*.
+Totals: **2,950 entries**, **2,798 distinct spellings**, 36 weeks per grade. Raw grades 1–3 have 8 or 16 words per week; grades 4–5 have 21 words per week. Words repeated across grades stay as separate entries with separate schedules. Contractions: 27 in Grade 3, 1 each in Grades 4 and 5 (apostrophes auto-placed). 92 entries (84 distinct spellings) carry homophone sentence clues, including *affect/effect*, *cell/sell*, *cents/sense*, *close/clothes*, *dew/do/due*, *heard/herd*, *knight/night*, *principal/principle*, *root/route*, *sight/site*.
+
+Curation notes:
+
+- The duplicate **not** in the Grade 1 list is kept once.
+- The duplicate **exponent** in the Grade 5 list is kept once.
+- K12Reader lists **me** only in Grade 2, as a review sight word, even though their Grade 1 list never includes it. That was too easy for Grade 2, so `build_wordbank.py` moves it to the end of **Grade 1, Week 1** (`g1-w01-09`). Its new clip was generated and verified (`Me`).
 
 Source files:
 
@@ -300,7 +308,7 @@ Current: **37 tests passing**.
 - `tests-js/srs.test.mjs` — intervals, ease, misses, relearning, mastery, caps, validation.
 - `tests-js/planner.test.mjs` — plan mix, 4-new floor, ordering, interleaving, summaries, placed-out skipping, streaks, dates, clue masking.
 - `tests-js/backend.test.mjs` — client backend with an in-memory store: overview, sessions, answers, mastery over days, word shelf, reset, export/import, placement save/skip/restore, validation.
-- `tests-js/site.test.mjs` — word-bank counts (2,950; 287/576/576/756/755), points, clues (92/84), manifest, all 3,042 clip files present, audio under 15 MB, overrides, relative paths, no `/api/` references, backup controls.
+- `tests-js/site.test.mjs` — word-bank counts (2,950; 288/575/576/756/755, **me** at `g1-w01-09`), points, clues (92/84), manifest, all 3,042 clip files present, audio under 15 MB, overrides, relative paths, no `/api/` references, backup controls, GitHub footer link.
 
 The workflow runs these before deploying. IndexedDB and the UI are browser-tested in Chromium and Firefox 162:
 

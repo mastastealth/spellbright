@@ -8,7 +8,7 @@ const manifest = JSON.parse(readFileSync(new URL("audio/manifest.json", site), "
 
 test("static word bank has the expected counts, ids and points", () => {
   assert.equal(bank.words.length, 2950);
-  assert.deepEqual([1, 2, 3, 4, 5].map((grade) => bank.words.filter((word) => word.grade === grade).length), [287, 576, 576, 756, 755]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((grade) => bank.words.filter((word) => word.grade === grade).length), [288, 575, 576, 756, 755]);
   assert.equal(new Set(bank.words.map((word) => word.word)).size, 2798);
   assert.equal(new Set(bank.words.map((word) => word.id)).size, 2950);
 
@@ -23,6 +23,11 @@ test("static word bank has the expected counts, ids and points", () => {
   assert.deepEqual([1, 2, 3, 4, 5].map(contractions), [0, 0, 27, 1, 1]);
   // The duplicated "exponent" in the Grade 5 source is kept once.
   assert.equal(bank.words.filter((word) => word.word === "exponent").length, 1);
+  // "me" was moved out of Grade 2 into the end of Grade 1, Week 1.
+  const me = bank.words.filter((word) => word.word === "me");
+  assert.equal(me.length, 1);
+  assert.deepEqual([me[0].id, me[0].grade, me[0].week, me[0].position], ["g1-w01-09", 1, 1, 9]);
+  assert.equal(bank.words.filter((word) => word.grade === 2 && word.word === "me").length, 0);
 });
 
 test("clues are pre-masked and only present on homophone entries", () => {
@@ -51,7 +56,7 @@ test("audio manifest and every clip exist on disk", () => {
   assert.equal(manifest.mime, "audio/ogg");
   assert.equal(manifest.wordClips, 2950);
   assert.equal(manifest.clueClips, 92);
-  assert.deepEqual(manifest.overrides, { argue: "arg-yoo", hat: "hat.", is: "is!" });
+  assert.deepEqual(manifest.overrides, { argue: "arg-yoo", hat: "hat.", is: "is!", jar: "jar!" });
   let total = 0;
   let missing = 0;
   for (const word of bank.words) {
@@ -84,7 +89,8 @@ test("static site uses relative paths and has no API references", () => {
   const all = [html, css, js, ...moduleFiles].join("\n");
   assert.ok(!all.includes("/api/"), "static site must not call /api/ endpoints");
   assert.ok(!html.includes("/static/") && !css.includes("/static/"), "assets must use relative paths");
-  assert.ok(!/https?:\/\/(?!www\.k12reader\.com)/.test(html), "no third-party runtime assets in HTML");
+  assert.ok(!/https?:\/\/(?!(?:www\.)?(?:k12reader\.com|github\.com))/.test(html), "no third-party runtime assets in HTML");
+  assert.ok(html.includes('href="https://github.com/mastastealth/spellbright"'), "footer links to the GitHub repository");
   assert.ok(html.includes('type="module" src="./app.js"'));
   assert.ok(html.includes("Download backup") && html.includes("Restore backup"));
   for (const asset of ["styles.css", "app.js", "wordbank.json", "manifest.webmanifest", "icons/favicon.svg", "fonts/fraunces-latin-full-normal.woff2"]) {

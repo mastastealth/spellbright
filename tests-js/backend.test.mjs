@@ -42,9 +42,9 @@ test("initial overview is empty, ready and matches the old API shape", async () 
   assert.deepEqual(data.totals, { words: 2950, new: 2950, learning: 0, mastered: 0, placed: 0, due: 0 });
   assert.deepEqual(data.plan, { total: 12, due: 0, new: 12 });
   assert.deepEqual(data.current, {
-    grade: 1, words: 287, new: 287, learning: 0, mastered: 0, placed: 0, due: 0, ready: 12, readyDue: 0, readyNew: 12,
+    grade: 1, words: 288, new: 288, learning: 0, mastered: 0, placed: 0, due: 0, ready: 12, readyDue: 0, readyNew: 12,
   });
-  assert.deepEqual(data.grades.map((item) => item.words), [287, 576, 576, 756, 755]);
+  assert.deepEqual(data.grades.map((item) => item.words), [288, 575, 576, 756, 755]);
   assert.equal(data.placement, null);
   assert.equal(data.streak, 0);
   assert.deepEqual(data.today, { attempts: 0, correct: 0, goal: 10 });
@@ -61,8 +61,9 @@ test("session plans curriculum order and carries clue text; grades stay isolated
   assert.equal(session.grade, 1);
   assert.deepEqual(session.counts, { total: 12, due: 0, new: 12 });
   assert.deepEqual(session.words.slice(0, 12).map((word) => word.word), [
-    "the", "of", "and", "that", "cat", "mat", "sat", "hat", "to", "in", "is", "you",
+    "the", "of", "and", "that", "cat", "mat", "sat", "hat", "me", "to", "in", "is",
   ]);
+  assert.deepEqual(session.words.slice(0, 12).map((word) => word.id).slice(8, 10), ["g1-w01-09", "g1-w02-01"]);
   assert.ok(session.words.every((word) => word.state === "new" && word.grade === 1));
   assert.equal(session.nextDueAt, null);
 
@@ -93,7 +94,7 @@ test("correct answer updates schedule, overview, stats and next session", async 
   const data = await backend.overview(1, TODAY);
   assert.equal(data.totals.learning, 1);
   assert.equal(data.totals.new, 2949);
-  assert.equal(data.current.new, 286);
+  assert.equal(data.current.new, 287);
   assert.equal(data.current.learning, 1);
   assert.deepEqual(data.plan, { total: 12, due: 0, new: 12 });
   assert.equal(data.streak, 1);
@@ -188,7 +189,7 @@ test("answer validation and unknown words", async () => {
 test("word shelf filtering, search, pagination and status changes", async () => {
   const { backend } = setup();
   const first = await backend.words({ grade: 1, limit: 5 });
-  assert.equal(first.total, 287);
+  assert.equal(first.total, 288);
   assert.equal(first.offset, 0);
   assert.equal(first.limit, 5);
   assert.deepEqual(first.items.map((item) => item.word), ["the", "of", "and", "that", "cat"]);
@@ -196,7 +197,7 @@ test("word shelf filtering, search, pagination and status changes", async () => 
   assert.ok(first.items.every((item) => item.status === "new"));
 
   const page = await backend.words({ grade: 1, limit: 5, offset: 5 });
-  assert.deepEqual(page.items.map((item) => item.word), ["mat", "sat", "hat", "to", "in"]);
+  assert.deepEqual(page.items.map((item) => item.word), ["mat", "sat", "hat", "me", "to"]);
 
   const search = await backend.words({ grade: 1, q: "AT", limit: 100 });
   assert.ok(search.total > 0);
@@ -277,7 +278,7 @@ test("placement skips known words, starts at the frontier, and survives export/i
   assert.equal(overview.placement.startWordId, ordered[20].id);
   assert.equal(overview.totals.placed, 20);
   assert.equal(overview.totals.new, 2930);
-  assert.deepEqual([overview.current.placed, overview.current.new, overview.current.learning], [20, 267, 0]);
+  assert.deepEqual([overview.current.placed, overview.current.new, overview.current.learning], [20, 268, 0]);
   assert.equal(overview.grades[0].ready, 12);
 
   const session = await backend.session(1);

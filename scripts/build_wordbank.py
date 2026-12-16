@@ -61,29 +61,50 @@ def main() -> None:
     words: list[dict] = []
     grades: dict[str, dict] = {}
 
+    # Load the raw lists first so curation can move a word between grades
+    # before order positions are assigned.
+    rows_by_grade: dict[int, list[tuple[int, int, str]]] = {}
     for grade in (1, 2, 3, 4, 5):
         tsv_path = SOURCE_DIR / f"k12reader_grade{grade}.tsv"
-        grade_words: list[dict] = []
-        for order, line in enumerate(tsv_path.read_text(encoding="utf-8").splitlines(), start=1):
+        rows: list[tuple[int, int, str]] = []
+        for line in tsv_path.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue
             week_text, position_text, display = line.split("\t")
             display = display.replace("\u2019", "'").strip()
-            word = display.lower()
-            if not VALID_WORD.fullmatch(word):
+            if not VALID_WORD.fullmatch(display.lower()):
                 raise ValueError(f"unexpected character in {display!r} (grade {grade})")
+            rows.append((int(week_text), int(position_text), display))
+        rows_by_grade[grade] = rows
+
+    # Manual curation: K12Reader lists "me" only in its Grade 2 master list as
+    # a review sight word, even though their Grade 1 list skips it. That is far
+    # too easy for Grade 2, so move it to the end of Grade 1, Week 1.
+    grade2_me = [row for row in rows_by_grade[2] if row[2].lower() == "me"]
+    if len(grade2_me) != 1:
+        raise SystemExit(f"expected exactly one 'me' in the Grade 2 source list, found {len(grade2_me)}")
+    rows_by_grade[2] = [row for row in rows_by_grade[2] if row[2].lower() != "me"]
+    if any(row[2].lower() == "me" for row in rows_by_grade[1]):
+        raise SystemExit("Grade 1 source list unexpectedly already contains 'me'")
+    rows_by_grade[1].append((1, 9, "me"))
+
+    for grade in (1, 2, 3, 4, 5):
+        grade_rows = sorted(rows_by_grade[grade], key=lambda row: (row[0], row[1]))
+        grade_words: list[dict] = []
+        for order, (week, position, display) in enumerate(grade_rows, start=1):
+            word = display.lower()
             clue = clues.get(word)
             if clue is not None:
                 mask_clue(clue, display)  # fail early if a clue sentence is malformed
                 used_clues.add(word)
             grade_words.append(
                 {
-                    "id": f"g{grade}-w{int(week_text):02d}-{int(position_text):02d}",
+                    "id": f"g{grade}-w{week:02d}-{position:02d}",
                     "word": word,
                     "display": display,
                     "grade": grade,
-                    "week": int(week_text),
-                    "position": int(position_text),
+                    "week": week,
+                    "position": position,
                     "order": order,
                     "points": word_points(word),
                     "clue": clue,
@@ -107,7 +128,7 @@ def main() -> None:
     payload = {
         "version": 1,
         "source": {
-            "name": "K12Reader Grade 1-3 Master Spelling Lists",
+            "name": "K12Reader Grade 1-5 Master Spelling Lists",
             "urls": [
                 "https://www.k12reader.com/spelling/first-grade-master-spelling-list-r.pdf",
                 "https://stage.k12reader.com/spelling/2nd_grade_spelling_words_master_list.pdf",
@@ -115,7 +136,7 @@ def main() -> None:
                 "https://www.k12reader.com/spelling/Fourth-Grade-Master-Spelling-Lists.pdf",
                 "https://www.k12reader.com/spelling/Fifth-Grade-Master-Spelling-Lists.pdf",
             ],
-            "note": "Free educational word lists. Duplicate 'not' removed from Grade 1 and duplicate 'exponent' removed from Grade 5; contractions use straight apostrophes.",
+            "note": "Free educational word lists. Duplicate 'not' removed from Grade 1, duplicate 'exponent' removed from Grade 5, and 'me' moved from Grade 2 to Grade 1 Week 1; contractions use straight apostrophes.",
         },
         "grades": grades,
         "words": words,
