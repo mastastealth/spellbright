@@ -4,12 +4,15 @@
  * Stores:
  *   progress  keyPath "wordId"
  *   attempts  keyPath "id" (autoIncrement), indexes on localDate and wordId
+ *   meta      keyPath "key" (placement test result under key "placement")
  */
 
 export const DB_NAME = "spellbright";
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 const PROGRESS = "progress";
 const ATTEMPTS = "attempts";
+const META = "meta";
+const PLACEMENT_KEY = "placement";
 
 function requestPromise(request) {
   return new Promise((resolve, reject) => {
@@ -51,6 +54,9 @@ export class IdbStore {
         const attempts = db.createObjectStore(ATTEMPTS, { keyPath: "id", autoIncrement: true });
         attempts.createIndex("localDate", "localDate", { unique: false });
         attempts.createIndex("wordId", "wordId", { unique: false });
+      }
+      if (!db.objectStoreNames.contains(META)) {
+        db.createObjectStore(META, { keyPath: "key" });
       }
     };
     this._db = await requestPromise(request);
@@ -107,40 +113,63 @@ export class IdbStore {
     return rows;
   }
 
+  /** Return the saved placement record ({key, placedIds, result}) or null. */
+  async getPlacement() {
+    const db = this._database();
+    const tx = db.transaction(META, "readonly");
+    const done = transactionDone(tx);
+    const row = await requestPromise(tx.objectStore(META).get(PLACEMENT_KEY));
+    await done;
+    return row || null;
+  }
+
+  async savePlacement(record) {
+    const db = this._database();
+    const tx = db.transaction(META, "readwrite");
+    const done = transactionDone(tx);
+    tx.objectStore(META).put({ ...record, key: PLACEMENT_KEY });
+    await done;
+  }
+
   async reset() {
     const db = this._database();
-    const tx = db.transaction([PROGRESS, ATTEMPTS], "readwrite");
+    const tx = db.transaction([PROGRESS, ATTEMPTS, META], "readwrite");
     const done = transactionDone(tx);
     tx.objectStore(PROGRESS).clear();
     tx.objectStore(ATTEMPTS).clear();
+    tx.objectStore(META).clear();
     await done;
   }
 
-  /** Read both stores in one consistent transaction for a backup file. */
+  /** Read all stores in one consistent transaction for a backup file. */
   async exportData() {
     const db = this._database();
-    const tx = db.transaction([PROGRESS, ATTEMPTS], "readonly");
+    const tx = db.transaction([PROGRESS, ATTEMPTS, META], "readonly");
     const done = transactionDone(tx);
     const progressPromise = requestPromise(tx.objectStore(PROGRESS).getAll());
     const attemptsPromise = requestPromise(tx.objectStore(ATTEMPTS).getAll());
-    const [progress, attempts] = await Promise.all([progressPromise, attemptsPromise]);
+    const placementPromise = requestPromise(tx.objectStore(META).get(PLACEMENT_KEY));
+    const [progress, attempts, placement] = await Promise.all([progressPromise, attemptsPromise, placementPromise]);
     await done;
-    return { progress, attempts };
+    return { progress, attempts, placement: placement || null };
   }
 
-  /** Replace everything with validated arrays from a backup file. */
-  async replaceAll(progressRows, attemptRows) {
+  /** Replace everything with validated arrays/placement from a backup file. */
+  async replaceAll(progressRows, attemptRows, placement = null) {
     const db = this._database();
-    const tx = db.transaction([PROGRESS, ATTEMPTS], "readwrite");
+    const tx = db.transaction([PROGRESS, ATTEMPTS, META], "readwrite");
     const done = transactionDone(tx);
     const progressStore = tx.objectStore(PROGRESS);
     const attemptsStore = tx.objectStore(ATTEMPTS);
+    const metaStore = tx.objectStore(META);
     progressStore.clear();
     attemptsStore.clear();
+    metaStore.clear();
     for (const row of progressRows) progressStore.put(row);
     // Imported attempts have no ids in the sanitized backup, so let the
     // autoIncrement key path assign fresh ones without collisions.
     for (const row of attemptRows) attemptsStore.add(row);
+    if (placement) metaStore.put({ ...placement, key: PLACEMENT_KEY });
     await done;
   }
 }

@@ -2,9 +2,11 @@ import { createLocalBackend } from "./js/local-api.js";
 import { IdbStore } from "./js/store.js";
 
 // ------------------------------------------------------------------ constants
-  const GRADES = [1, 2, 3];
-  const GRADE_TITLES = { 1: "First grade", 2: "Second grade", 3: "Third grade" };
+  const GRADES = [1, 2, 3, 4, 5];
+  const GRADE_TITLES = { 1: "First grade", 2: "Second grade", 3: "Third grade", 4: "Fourth grade", 5: "Fifth grade" };
   const WORDS_PAGE = 48;
+  const PLACEMENT_MAX_QUESTIONS = 12;
+  const PLACEMENT_STOP_GAP = 8;
   const LETTER_VALUES = {
     a: 1, b: 3, c: 3, d: 2, e: 1, f: 4, g: 2, h: 4, i: 1, j: 8, k: 5, l: 1, m: 3,
     n: 1, o: 1, p: 3, q: 10, r: 1, s: 1, t: 1, u: 1, v: 4, w: 4, x: 8, y: 4, z: 10,
@@ -130,6 +132,9 @@ import { IdbStore } from "./js/store.js";
     homeGradeTabs: $("home-grade-tabs"),
     btnStart: $("btn-start"),
     btnStartLabel: $("btn-start-label"),
+    btnPlacement: $("btn-placement"),
+    btnPlacementLabel: $("btn-placement-label"),
+    placementSummary: $("placement-summary"),
     heroPlanNote: $("hero-plan-note"),
     voiceStatus: $("voice-status"),
     voiceStatusText: $("voice-status-text"),
@@ -145,6 +150,7 @@ import { IdbStore } from "./js/store.js";
     board: $("board"),
     btnSay: $("btn-say"),
     sayHint: $("say-hint"),
+    worthChip: $("worth-chip"),
     worthValue: $("worth-value"),
     tilesZone: $("tiles-zone"),
     tilesRow: $("tiles-row"),
@@ -265,36 +271,61 @@ import { IdbStore } from "./js/store.js";
     },
   };
 
-  function launchConfetti(count = 26, origin = { x: 0.5, y: 0.36 }) {
+  /**
+   * A tight, readable burst of confetti around a point in viewport pixels.
+   * Pieces pop up, hang briefly, then flutter down nearby instead of flying
+   * across the whole screen.
+   */
+  function launchConfetti(count = 44, origin = null, spread = 150) {
     if (prefersReducedMotion || typeof el.confettiLayer.animate !== "function") return;
+    const source = origin || { x: window.innerWidth / 2, y: window.innerHeight * 0.34 };
+    const safeSpread = Math.max(70, spread);
     for (let i = 0; i < count; i += 1) {
       const piece = document.createElement("i");
-      piece.className = `confetti-piece${i % 3 === 0 ? " is-round" : ""}`;
+      const round = i % 3 === 0;
+      piece.className = `confetti-piece${round ? " is-round" : ""}`;
       piece.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
-      piece.style.left = `${origin.x * 100 + (Math.random() - 0.5) * 16}%`;
-      piece.style.top = `${origin.y * 100}%`;
+      const width = round ? 8 + Math.random() * 4 : 8 + Math.random() * 5;
+      const height = round ? width : 12 + Math.random() * 7;
+      piece.style.width = `${width}px`;
+      piece.style.height = `${height}px`;
+      const startX = source.x + (Math.random() - 0.5) * safeSpread * 0.72;
+      const startY = source.y + (Math.random() - 0.5) * 22;
+      piece.style.left = `${startX}px`;
+      piece.style.top = `${startY}px`;
       el.confettiLayer.appendChild(piece);
-      const dx = (Math.random() - 0.5) * 560;
-      const dy = 240 + Math.random() * 440;
-      const rotation = (Math.random() - 0.5) * 840;
-      const peakY = -(70 + Math.random() * 110);
+      const drift = (Math.random() - 0.5) * safeSpread;
+      const sway = (Math.random() - 0.5) * safeSpread * 0.45;
+      const rise = 58 + Math.random() * 95;
+      const fall = 150 + Math.random() * 190;
+      const rotation = (Math.random() - 0.5) * 620;
       const animation = piece.animate(
         [
-          { transform: "translate(-50%, -50%) rotate(0deg) scale(0.55)", opacity: 1 },
+          { transform: "translate(-50%, -50%) scale(0.35) rotate(0deg)", opacity: 0 },
           {
-            transform: `translate(calc(-50% + ${dx * 55}px), calc(-50% + ${peakY}px)) rotate(${rotation * 0.45}deg) scale(1)`,
+            offset: 0.13,
+            transform: `translate(calc(-50% + ${drift * 0.25}px), calc(-50% - ${rise * 0.78}px)) scale(1.08) rotate(${rotation * 0.16}deg)`,
             opacity: 1,
-            offset: 0.34,
           },
           {
-            transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${rotation}deg) scale(0.9)`,
+            offset: 0.4,
+            transform: `translate(calc(-50% + ${drift * 0.72}px), calc(-50% - ${rise}px)) scale(1) rotate(${rotation * 0.4}deg)`,
+            opacity: 1,
+          },
+          {
+            offset: 0.6,
+            transform: `translate(calc(-50% + ${drift + sway * 0.3}px), calc(-50% + ${fall * 0.26}px)) scale(1) rotate(${rotation * 0.64}deg)`,
+            opacity: 1,
+          },
+          {
+            transform: `translate(calc(-50% + ${drift + sway}px), calc(-50% + ${fall}px)) scale(0.92) rotate(${rotation}deg)`,
             opacity: 0,
           },
         ],
         {
-          duration: 1150 + Math.random() * 750,
+          duration: 1450 + Math.random() * 650,
           delay: Math.random() * 110,
-          easing: "cubic-bezier(.15,.75,.4,1)",
+          easing: "cubic-bezier(.16,.68,.3,1)",
           fill: "forwards",
         },
       );
@@ -641,8 +672,19 @@ import { IdbStore } from "./js/store.js";
       return `${plan.total} ${pluralize(plan.total, "word")} ready — ${parts.join(" + ")}`;
     }
     if (overview.nextDueAt) return `All caught up — next review ${relativeFuture(overview.nextDueAt)}`;
-    if (overview.totals.new === 0 && overview.totals.learning === 0) return "Every word in this grade is mastered!";
+    if (overview.totals.new === 0 && overview.totals.learning === 0) {
+      return overview.totals.placed > 0 ? "Every word in this grade is placed or mastered!" : "Every word in this grade is mastered!";
+    }
     return "All caught up for now";
+  }
+
+  function placementSummaryText(placement) {
+    if (!placement) return "";
+    if (!placement.startWordId) {
+      return `Placement: all ${placement.skippedCount.toLocaleString()} words placed out — explore the Word shelf or retake anytime.`;
+    }
+    const skipped = placement.skippedCount > 0 ? ` · ${placement.skippedCount.toLocaleString()} earlier ${pluralize(placement.skippedCount, "word")} skipped` : "";
+    return `Placement: start at Grade ${placement.startGrade} · Week ${placement.startWeek}${skipped}.`;
   }
 
   // ------------------------------------------------------------------ home rendering + events
@@ -675,6 +717,11 @@ import { IdbStore } from "./js/store.js";
     el.btnStart.disabled = plan.total === 0;
     el.heroPlanNote.textContent = planNoteText(overview);
 
+    const placement = overview.placement || null;
+    el.btnPlacementLabel.textContent = placement ? "Retake placement test" : "Find my level";
+    el.placementSummary.hidden = !placement;
+    if (placement) el.placementSummary.textContent = placementSummaryText(placement);
+
     for (const card of $$("#home-grade-cards .grade-card")) {
       const grade = Number(card.dataset.grade);
       const item = overview.grades.find((entry) => entry.grade === grade);
@@ -683,7 +730,9 @@ import { IdbStore } from "./js/store.js";
       const ready = item.ready ?? 0;
       card.querySelector("[data-grade-ready]").textContent = ready > 0 ? `${ready} ready` : "All caught up";
       card.querySelector("[data-grade-fill]").style.width = `${item.words ? (item.mastered / item.words) * 100 : 0}%`;
-      card.querySelector("[data-grade-mastered]").textContent = `${item.mastered.toLocaleString()} / ${item.words.toLocaleString()} mastered`;
+      card.querySelector("[data-grade-mastered]").textContent = item.placed > 0
+        ? `${item.mastered.toLocaleString()} mastered · ${item.placed.toLocaleString()} placed`
+        : `${item.mastered.toLocaleString()} / ${item.words.toLocaleString()} mastered`;
     }
 
     renderVoiceStatus();
@@ -725,6 +774,12 @@ import { IdbStore } from "./js/store.js";
       unlockAudio();
       startGrade(state.grade);
     });
+
+    el.btnPlacement.addEventListener("click", () => {
+      unlockAudio();
+      if (parseHash() === "placement") startPlacementTest();
+      else location.hash = "placement";
+    });
   }
 
   function startGrade(grade) {
@@ -740,7 +795,7 @@ import { IdbStore } from "./js/store.js";
   // ------------------------------------------------------------------ view routing
   function parseHash() {
     const raw = (location.hash || "").replace(/^#\/?/, "").toLowerCase();
-    return ["home", "practice", "summary", "words", "progress"].includes(raw) ? raw : "home";
+    return ["home", "practice", "placement", "summary", "words", "progress"].includes(raw) ? raw : "home";
   }
 
   function showView(view) {
@@ -762,6 +817,7 @@ import { IdbStore } from "./js/store.js";
 
   function teardownSession() {
     if (state.session && state.session.autoTimer) clearTimeout(state.session.autoTimer);
+    if (state.session && state.session.nextTimer) clearTimeout(state.session.nextTimer);
     stopAudio();
     if (el.input) {
       el.input.disabled = true;
@@ -779,11 +835,11 @@ import { IdbStore } from "./js/store.js";
       view = "home";
     }
 
-    if (view !== "practice" && view !== "summary") {
+    if (view !== "practice" && view !== "placement" && view !== "summary") {
       if (state.session) teardownSession();
       state.summary = null;
     }
-    if (view !== "practice") stopAudio();
+    if (view !== "practice" && view !== "placement") stopAudio();
 
     if (view === "home") {
       showView("home");
@@ -793,12 +849,23 @@ import { IdbStore } from "./js/store.js";
     }
 
     if (view === "practice") {
-      if (state.session && !state.session.finished) {
+      if (state.session && state.session.mode === "practice" && !state.session.finished) {
         showView("practice");
         focusInput();
       } else {
         showView("practice");
         await startSession(state.grade);
+      }
+      return;
+    }
+
+    if (view === "placement") {
+      if (state.session && state.session.mode === "placement" && !state.session.finished) {
+        showView("practice");
+        focusInput();
+      } else {
+        showView("practice");
+        await startPlacementTest();
       }
       return;
     }
@@ -1039,6 +1106,8 @@ import { IdbStore } from "./js/store.js";
 
   function renderPracticeLoading(grade) {
     el.gradePill.textContent = `Grade ${grade}`;
+    el.wordStatePill.hidden = false;
+    el.worthChip.hidden = false;
     setStatePill("new", "New word");
     el.progressLabel.textContent = "Getting your words ready…";
     el.scoreLabel.textContent = "0 pts";
@@ -1138,6 +1207,7 @@ import { IdbStore } from "./js/store.js";
       const current = { word: data.words[0], retry: false };
       const queue = data.words.slice(1).map((word) => ({ word, retry: false }));
       state.session = {
+        mode: "practice",
         grade: state.grade,
         totalUnique: data.words.length,
         counts: data.counts,
@@ -1179,6 +1249,7 @@ import { IdbStore } from "./js/store.js";
     onSecondary,
     pill = "All caught up",
     progressText = "Nothing to practice",
+    scoreText = "0 pts",
   }) {
     state.session = null;
     stopAudio();
@@ -1188,7 +1259,7 @@ import { IdbStore } from "./js/store.js";
     el.emptyText.textContent = text;
     setStatePill("review", pill);
     el.progressLabel.textContent = progressText;
-    el.scoreLabel.textContent = "0 pts";
+    el.scoreLabel.textContent = scoreText;
     el.progressFill.style.width = "0%";
     el.btnEmptyPrimary.textContent = primaryLabel;
     el.btnEmptyPrimary.onclick = onPrimary;
@@ -1244,13 +1315,16 @@ import { IdbStore } from "./js/store.js";
     try {
       await speakWithFallback(current.word.display, audioUrlForWord(current.word.id), { kind: "word", btn: el.btnSay });
       if (state.session !== session || session.current !== current) return;
-      if (session.phase === "correct") {
+      if (session.mode === "placement" && session.phase === "placement-feedback") {
+        setSayHint(session.nextIsResult ? "Press <kbd>Enter</kbd> to see your starting point" : "Press <kbd>Space</kbd> to hear it again");
+      } else if (session.phase === "correct") {
         setSayHint(session.queue.length ? "Press <kbd>Enter</kbd> for the next word" : "Press <kbd>Enter</kbd> to see your results");
       } else {
         setSayHint("Press <kbd>Space</kbd> to hear it again");
         if (session.audioErrorShown) {
           session.audioErrorShown = false;
           if (session.wrongs > 0) setFeedback("info", "Listen again, then check your letters.", "");
+          else if (session.mode === "placement") setFeedback("info", "Listen and type the word. No hints on this one!", "");
           else setFeedback("info", "Type the word you hear.", "");
         }
       }
@@ -1303,7 +1377,7 @@ import { IdbStore } from "./js/store.js";
 
   function useHint() {
     const session = state.session;
-    if (!session || session.phase !== "typing" || !session.current) return;
+    if (!session || session.mode === "placement" || session.phase !== "typing" || !session.current) return;
     const target = session.current.word.word;
     session.hintUsed = true;
     const current = el.input.value;
@@ -1422,11 +1496,12 @@ import { IdbStore } from "./js/store.js";
         );
       });
     }
-    const rect = el.board.getBoundingClientRect();
-    launchConfetti(firstCompletion ? 28 : 14, {
-      x: (rect.left + rect.width / 2) / Math.max(1, window.innerWidth),
-      y: (rect.top + rect.height * 0.45) / Math.max(1, window.innerHeight),
-    });
+    const rect = el.tilesRow.getBoundingClientRect();
+    launchConfetti(
+      firstCompletion ? 42 : 22,
+      { x: rect.left + rect.width / 2, y: rect.top + rect.height * 0.42 },
+      Math.min(170, Math.max(90, window.innerWidth * 0.3)),
+    );
     sfx.correct();
 
     await postAnswer({
@@ -1490,6 +1565,11 @@ import { IdbStore } from "./js/store.js";
   function handlePracticePrimary() {
     const session = state.session;
     if (!session) return;
+    if (session.mode === "placement") {
+      if (session.phase === "typing") submitPlacementAnswer();
+      else if (session.phase === "placement-feedback") advancePlacement();
+      return;
+    }
     if (session.phase === "typing") submitAnswer();
     else if (session.phase === "correct") advancePractice();
   }
@@ -1523,8 +1603,287 @@ import { IdbStore } from "./js/store.js";
     showView("summary");
     renderSummary();
     sfx.complete();
-    launchConfetti(64, { x: 0.5, y: 0.24 });
+    launchConfetti(
+      72,
+      { x: window.innerWidth / 2, y: Math.max(90, window.innerHeight * 0.22) },
+      Math.min(300, Math.max(140, window.innerWidth * 0.42)),
+    );
     refreshOverview({ silent: true });
+  }
+
+  // ------------------------------------------------------------------ placement test
+  function updatePlacementTop() {
+    const session = state.session;
+    if (!session || session.mode !== "placement") return;
+    el.gradePill.textContent = "Placement";
+    el.wordStatePill.hidden = true;
+    el.worthChip.hidden = true;
+    const shownNumber = session.phase === "placement-feedback"
+      ? Math.min(session.testedCount, PLACEMENT_MAX_QUESTIONS)
+      : Math.min(session.testedCount + 1, PLACEMENT_MAX_QUESTIONS);
+    el.progressLabel.textContent = `Question ${shownNumber} of up to ${PLACEMENT_MAX_QUESTIONS}`;
+    el.scoreLabel.textContent = `${session.correctCount} correct`;
+    el.progressFill.style.width = `${Math.min(100, (session.testedCount / PLACEMENT_MAX_QUESTIONS) * 100)}%`;
+    el.progressTrack.setAttribute("aria-valuemax", String(PLACEMENT_MAX_QUESTIONS));
+    el.progressTrack.setAttribute("aria-valuenow", String(session.testedCount));
+  }
+
+  function placementIsDone(session) {
+    return (
+      session.high - session.low <= PLACEMENT_STOP_GAP ||
+      session.testedCount >= PLACEMENT_MAX_QUESTIONS ||
+      session.high - session.low <= 1
+    );
+  }
+
+  async function startPlacementTest() {
+    teardownSession();
+    state.summary = null;
+    showView("practice");
+    el.empty.hidden = true;
+    el.boardWrap.hidden = false;
+    const ordered = requireBackend().orderedWords;
+    const firstIndex = Math.max(0, ordered.findIndex((word) => word.grade >= 3));
+    state.session = {
+      mode: "placement",
+      grade: null,
+      totalUnique: 0,
+      current: null,
+      queue: [],
+      phase: "typing",
+      wrongs: 0,
+      hintUsed: false,
+      clueShown: false,
+      typedValue: "",
+      autoTimer: null,
+      nextTimer: null,
+      finished: false,
+      audioErrorShown: false,
+      savingErrorShown: false,
+      low: -1,
+      high: ordered.length,
+      testedCount: 0,
+      correctCount: 0,
+      results: [],
+      nextIsResult: false,
+      startedAt: performance.now(),
+      currentStartedAt: performance.now(),
+      firstIndex,
+    };
+    beginPlacementQuestion(firstIndex);
+  }
+
+  function beginPlacementQuestion(index) {
+    const session = state.session;
+    if (!session || session.mode !== "placement") return;
+    const ordered = requireBackend().orderedWords;
+    const rawWord = ordered[index];
+    if (!rawWord) {
+      finishPlacementTest();
+      return;
+    }
+    if (session.autoTimer) clearTimeout(session.autoTimer);
+    if (session.nextTimer) clearTimeout(session.nextTimer);
+    session.current = { word: requireBackend().getWord(rawWord.id) || rawWord, index };
+    session.phase = "typing";
+    session.wrongs = 0;
+    session.hintUsed = false;
+    session.clueShown = false;
+    session.typedValue = "";
+    session.nextIsResult = false;
+    session.audioErrorShown = false;
+    session.currentStartedAt = performance.now();
+
+    el.gradePill.textContent = "Placement";
+    el.wordStatePill.hidden = true;
+    el.worthChip.hidden = true;
+    el.board.classList.remove("is-wrong", "is-correct");
+    el.tilesRow.classList.remove("is-wrong", "is-correct");
+    el.input.disabled = false;
+    el.input.value = "";
+    el.input.maxLength = Math.max(32, rawWord.word.length + 4);
+    el.btnCheck.disabled = false;
+    el.btnCheck.hidden = false;
+    el.btnCheckLabel.textContent = "Check word";
+    el.btnHint.hidden = true;
+    el.btnClue.hidden = true;
+    el.btnClue.classList.remove("is-highlighted");
+    el.btnSay.disabled = false;
+    el.btnSay.classList.remove("is-speaking", "is-loading", "is-nudging");
+    setSayHint("Press <kbd>Space</kbd> to hear it again");
+    if (rawWord.clue) {
+      el.clueText.textContent = rawWord.maskedClue || rawWord.clue;
+      el.clueBox.hidden = false;
+      session.clueShown = true;
+    } else {
+      el.clueBox.hidden = true;
+      el.clueText.textContent = "";
+    }
+    el.btnClueReplay.classList.remove("is-speaking", "is-loading");
+    setFeedback("info", "Listen and type the word. No hints on this one!", "");
+    updatePlacementTop();
+    renderTiles("", { animate: false });
+    prefetchAudio(audioUrlForWord(rawWord.id));
+    if (rawWord.clue) prefetchAudio(audioUrlForClue(rawWord.id));
+    focusInput();
+    const sessionRef = session;
+    const currentRef = session.current;
+    session.autoTimer = setTimeout(() => {
+      if (state.session === sessionRef && state.session.current === currentRef && state.session.phase === "typing") {
+        speakWord({ auto: true });
+      }
+    }, 320);
+  }
+
+  function submitPlacementAnswer() {
+    const session = state.session;
+    if (!session || session.mode !== "placement" || session.phase !== "typing" || !session.current) return;
+    const current = session.current;
+    const target = current.word.word;
+    const value = normalizeTyped(el.input.value, target);
+    if (value !== el.input.value) el.input.value = value;
+    session.typedValue = value;
+    if (value.length !== target.length) {
+      if (value.length === 0) setFeedback("info", "Type the letters you hear, then press Enter.", "");
+      else setFeedback("wrong", `Not enough tiles yet — this word has ${target.length} letters.`, "x");
+      focusInput();
+      return;
+    }
+
+    const isCorrect = value === target;
+    session.testedCount += 1;
+    if (isCorrect) {
+      session.correctCount += 1;
+      session.low = Math.max(session.low, current.index);
+    } else {
+      session.high = Math.min(session.high, current.index);
+    }
+    session.results.push({ wordId: current.word.id, index: current.index, correct: isCorrect });
+    session.phase = "placement-feedback";
+    session.nextIsResult = placementIsDone(session);
+
+    el.input.disabled = true;
+    el.input.blur();
+    el.tilesRow.classList.remove("is-wrong", "is-correct");
+    el.tilesRow.classList.add(isCorrect ? "is-correct" : "is-wrong");
+    el.board.classList.remove("is-wrong", "is-correct");
+    el.board.classList.add(isCorrect ? "is-correct" : "is-wrong");
+    el.btnSay.classList.remove("is-speaking", "is-loading", "is-nudging");
+    setSayHint(session.nextIsResult ? "Press <kbd>Enter</kbd> to see your starting point" : "Press <kbd>Space</kbd> to hear it again");
+    el.btnCheckLabel.textContent = session.nextIsResult ? "See result" : "Next";
+    setFeedback(isCorrect ? "success" : "wrong", isCorrect ? "Got it!" : "Not quite — next one.", isCorrect ? "check" : "x");
+    if (isCorrect) {
+      if (!prefersReducedMotion) {
+        $$(".tile", el.tilesRow).forEach((tile, i) => {
+          if (typeof tile.animate !== "function") return;
+          tile.animate(
+            [
+              { transform: "translateY(0) scale(1)" },
+              { transform: "translateY(-10px) scale(1.05)", offset: 0.45 },
+              { transform: "translateY(0) scale(1)" },
+            ],
+            { duration: 380, delay: i * 30, easing: "cubic-bezier(.2,.8,.2,1)" },
+          );
+        });
+      }
+      const rect = el.tilesRow.getBoundingClientRect();
+      launchConfetti(20, { x: rect.left + rect.width / 2, y: rect.top + rect.height * 0.42 }, Math.min(140, Math.max(80, window.innerWidth * 0.25)));
+      sfx.correct();
+    } else {
+      sfx.wrong();
+    }
+    updatePlacementTop();
+    if (!session.nextIsResult) {
+      const sessionRef = session;
+      session.nextTimer = setTimeout(() => {
+        if (state.session === sessionRef && state.session.phase === "placement-feedback") advancePlacement();
+      }, 1050);
+    }
+  }
+
+  function advancePlacement() {
+    const session = state.session;
+    if (!session || session.mode !== "placement" || session.phase !== "placement-feedback") return;
+    if (session.nextTimer) clearTimeout(session.nextTimer);
+    session.nextTimer = null;
+    if (placementIsDone(session)) {
+      finishPlacementTest();
+      return;
+    }
+    const nextIndex = Math.floor((session.low + session.high) / 2);
+    beginPlacementQuestion(nextIndex);
+  }
+
+  async function applyPlacementResult(result) {
+    try {
+      await requireBackend().savePlacement({
+        placedIds: result.placedIds,
+        testedCount: result.testedCount,
+        correctCount: result.correctCount,
+      });
+      state.overview = null;
+      state.summary = null;
+      if (result.startWord) startGrade(result.startWord.grade);
+      else location.hash = "words";
+    } catch (error) {
+      showToast(`Couldn’t save placement: ${error.message}`, "error");
+    }
+  }
+
+  function finishPlacementTest() {
+    const session = state.session;
+    if (!session || session.mode !== "placement") return;
+    if (session.autoTimer) clearTimeout(session.autoTimer);
+    if (session.nextTimer) clearTimeout(session.nextTimer);
+    session.finished = true;
+    session.phase = "placement-result";
+    stopAudio();
+    el.input.disabled = true;
+    el.input.blur();
+
+    const ordered = requireBackend().orderedWords;
+    const startIndex = Math.min(ordered.length, session.low + 1);
+    const placedIds = ordered.slice(0, startIndex).map((word) => word.id);
+    const startWord = ordered[startIndex] || null;
+    const result = {
+      placedIds,
+      testedCount: session.testedCount,
+      correctCount: session.correctCount,
+      startIndex,
+      startWord,
+    };
+
+    let title;
+    let text;
+    let primaryLabel;
+    if (session.correctCount === 0) {
+      title = "Let’s build from the start!";
+      text = "No test words were correct this time, so we’ll begin with Grade 1, Week 1 and grow from there. You can retake this anytime.";
+      primaryLabel = "Start Grade 1";
+    } else if (!startWord) {
+      title = "Above Grade 5!";
+      text = `You spelled ${session.correctCount} of ${session.testedCount} test words correctly. You’ve placed out of all ${ordered.length.toLocaleString()} words — explore the Word shelf or retake anytime.`;
+      primaryLabel = "Explore word shelf";
+    } else {
+      title = `You’re ready for ${GRADE_TITLES[startWord.grade]}!`;
+      const skipped = placedIds.length > 0
+        ? `We’ll skip ${placedIds.length.toLocaleString()} earlier ${pluralize(placedIds.length, "word")} and start at Grade ${startWord.grade}, Week ${startWord.week}.`
+        : `We’ll start at Grade ${startWord.grade}, Week ${startWord.week} and build from there.`;
+      text = `You spelled ${session.correctCount} of ${session.testedCount} test words correctly. ${skipped}`;
+      primaryLabel = `Start Grade ${startWord.grade}`;
+    }
+
+    showEmptyState({
+      title,
+      text,
+      primaryLabel,
+      onPrimary: () => applyPlacementResult(result),
+      secondaryLabel: "Retake test",
+      onSecondary: () => startPlacementTest(),
+      pill: "Placement done",
+      progressText: "Placement complete",
+      scoreText: `${session.correctCount} correct`,
+    });
   }
 
   function bindPracticeEvents() {
@@ -1762,7 +2121,13 @@ import { IdbStore } from "./js/store.js";
 
   function wordCardHtml(item) {
     const dueNow = item.status === "learning" && item.dueAt && item.dueAt <= Date.now();
-    const statusText = item.status === "mastered" ? "Mastered" : item.status === "learning" ? (dueNow ? "Ready to review" : "Learning") : "New";
+    const statusText = item.status === "mastered"
+      ? "Mastered"
+      : item.status === "learning"
+        ? (dueNow ? "Ready to review" : "Learning")
+        : item.status === "placed"
+          ? "Placed out"
+          : "New";
     const shown = displayWord(item.display);
     return `<article class="word-card status-${item.status}" data-word-id="${esc(item.id)}">
       <div class="word-card-top">
@@ -1893,7 +2258,7 @@ import { IdbStore } from "./js/store.js";
     setText("p-mastered-of", ` / ${overview.totals.words.toLocaleString()}`);
     setText(
       "p-mastered-sub",
-      `${overview.totals.learning.toLocaleString()} learning · ${overview.totals.new.toLocaleString()} still new`,
+      `${overview.totals.learning.toLocaleString()} learning · ${overview.totals.placed.toLocaleString()} placed · ${overview.totals.new.toLocaleString()} still new`,
     );
     setText("p-accuracy", overview.accuracy === null ? "—" : `${Math.round(overview.accuracy)}%`);
     setText(
@@ -1910,6 +2275,7 @@ import { IdbStore } from "./js/store.js";
         const total = Math.max(1, item.words);
         const masteredPct = (item.mastered / total) * 100;
         const learningPct = (item.learning / total) * 100;
+        const placedPct = ((item.placed || 0) / total) * 100;
         const newPct = (item.new / total) * 100;
         return `<div class="grade-progress-row">
           <div class="grade-progress-head">
@@ -1920,11 +2286,13 @@ import { IdbStore } from "./js/store.js";
           <div class="stacked-bar" aria-hidden="true">
             <span class="seg-mastered" style="width:${masteredPct}%"></span>
             <span class="seg-learning" style="width:${learningPct}%"></span>
+            <span class="seg-placed" style="width:${placedPct}%"></span>
             <span class="seg-new" style="width:${newPct}%"></span>
           </div>
           <div class="grade-progress-meta">
             <span><i class="legend-dot mastered"></i>${item.mastered.toLocaleString()} mastered</span>
             <span><i class="legend-dot learning"></i>${item.learning.toLocaleString()} learning</span>
+            ${item.placed > 0 ? `<span><i class="legend-dot placed"></i>${item.placed.toLocaleString()} placed</span>` : ""}
             <span><i class="legend-dot new"></i>${item.new.toLocaleString()} new</span>
             <span class="due-meta">${item.due > 0 ? `${item.due} due now` : "Nothing due"}</span>
           </div>
@@ -2049,6 +2417,7 @@ import { IdbStore } from "./js/store.js";
       const confirmed = window.confirm("Replace all Spellbright progress in this browser with this backup?");
       if (!confirmed) return;
       const result = await requireBackend().importProgress(payload);
+      if (result.placement && result.placement.startGrade) saveGrade(result.placement.startGrade);
       state.overview = null;
       state.summary = null;
       state.session = null;

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Build app/wordbank.json from the extracted K12Reader lists and clue sentences.
+"""Build scripts/source/wordbank.json from the extracted K12Reader lists and clues.
+
+This is the canonical generated word bank. scripts/generate_audio.py copies it
+to site/wordbank.json with precomputed masked clues for the static app.
 
 Usage:
     python3 scripts/build_wordbank.py
@@ -12,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE_DIR = ROOT / "scripts" / "source"
-OUTPUT = ROOT / "app" / "wordbank.json"
+OUTPUT = ROOT / "scripts" / "source" / "wordbank.json"
 
 SCRABBLE_POINTS = {
     **{letter: 1 for letter in "aeioulnstr"},
@@ -58,7 +61,7 @@ def main() -> None:
     words: list[dict] = []
     grades: dict[str, dict] = {}
 
-    for grade in (1, 2, 3):
+    for grade in (1, 2, 3, 4, 5):
         tsv_path = SOURCE_DIR / f"k12reader_grade{grade}.tsv"
         grade_words: list[dict] = []
         for order, line in enumerate(tsv_path.read_text(encoding="utf-8").splitlines(), start=1):
@@ -109,14 +112,16 @@ def main() -> None:
                 "https://www.k12reader.com/spelling/first-grade-master-spelling-list-r.pdf",
                 "https://stage.k12reader.com/spelling/2nd_grade_spelling_words_master_list.pdf",
                 "https://www.k12reader.com/spelling/3rd-grade-spelling-master-list-r.pdf",
+                "https://www.k12reader.com/spelling/Fourth-Grade-Master-Spelling-Lists.pdf",
+                "https://www.k12reader.com/spelling/Fifth-Grade-Master-Spelling-Lists.pdf",
             ],
-            "note": "Free educational word lists. Duplicate 'not' removed from Grade 1; contractions use straight apostrophes.",
+            "note": "Free educational word lists. Duplicate 'not' removed from Grade 1 and duplicate 'exponent' removed from Grade 5; contractions use straight apostrophes.",
         },
         "grades": grades,
         "words": words,
     }
     OUTPUT.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Wrote {len(words)} words across grades 1-3 to {OUTPUT}")
+    print(f"Wrote {len(words)} words across grades 1-5 to {OUTPUT}")
     print(f"Clue sentences: {len(used_clues)}")
     for g, meta in grades.items():
         print(f"  Grade {g}: {meta['count']} words")

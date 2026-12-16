@@ -7,12 +7,10 @@ const bank = JSON.parse(readFileSync(new URL("wordbank.json", site), "utf8"));
 const manifest = JSON.parse(readFileSync(new URL("audio/manifest.json", site), "utf8"));
 
 test("static word bank has the expected counts, ids and points", () => {
-  assert.equal(bank.words.length, 1439);
-  assert.equal(bank.words.filter((word) => word.grade === 1).length, 287);
-  assert.equal(bank.words.filter((word) => word.grade === 2).length, 576);
-  assert.equal(bank.words.filter((word) => word.grade === 3).length, 576);
-  assert.equal(new Set(bank.words.map((word) => word.word)).size, 1396);
-  assert.equal(new Set(bank.words.map((word) => word.id)).size, 1439);
+  assert.equal(bank.words.length, 2950);
+  assert.deepEqual([1, 2, 3, 4, 5].map((grade) => bank.words.filter((word) => word.grade === grade).length), [287, 576, 576, 756, 755]);
+  assert.equal(new Set(bank.words.map((word) => word.word)).size, 2798);
+  assert.equal(new Set(bank.words.map((word) => word.id)).size, 2950);
 
   for (const word of bank.words) {
     assert.match(word.id, new RegExp(`^g${word.grade}-w\\d{2}-\\d{2}$`));
@@ -20,13 +18,17 @@ test("static word bank has the expected counts, ids and points", () => {
     assert.ok(Number.isInteger(word.points) && word.points > 0);
   }
   assert.equal(bank.words.find((word) => word.word === "multiplication").points, 20);
-  assert.equal(bank.words.filter((word) => word.grade === 3 && word.word.includes("'")).length, 27);
+  assert.equal(bank.words.find((word) => word.word === "circumnavigation").points, 26);
+  const contractions = (grade) => bank.words.filter((word) => word.grade === grade && word.word.includes("'")).length;
+  assert.deepEqual([1, 2, 3, 4, 5].map(contractions), [0, 0, 27, 1, 1]);
+  // The duplicated "exponent" in the Grade 5 source is kept once.
+  assert.equal(bank.words.filter((word) => word.word === "exponent").length, 1);
 });
 
 test("clues are pre-masked and only present on homophone entries", () => {
   const withClues = bank.words.filter((word) => word.clue);
-  assert.equal(withClues.length, 71);
-  assert.equal(new Set(withClues.map((word) => word.word)).size, 65);
+  assert.equal(withClues.length, 92);
+  assert.equal(new Set(withClues.map((word) => word.word)).size, 84);
   for (const word of withClues) {
     assert.ok(word.maskedClue.includes("_____"), word.word);
     assert.ok(!word.maskedClue.toLowerCase().replaceAll("_", " ").includes(word.word));
@@ -47,8 +49,9 @@ test("audio manifest and every clip exist on disk", () => {
   assert.equal(manifest.format, "opus");
   assert.equal(manifest.extension, "ogg");
   assert.equal(manifest.mime, "audio/ogg");
-  assert.equal(manifest.wordClips, 1439);
-  assert.equal(manifest.clueClips, 71);
+  assert.equal(manifest.wordClips, 2950);
+  assert.equal(manifest.clueClips, 92);
+  assert.deepEqual(manifest.overrides, { hat: "hat.", is: "is!" });
   let total = 0;
   let missing = 0;
   for (const word of bank.words) {
@@ -68,7 +71,7 @@ test("audio manifest and every clip exist on disk", () => {
     }
   }
   assert.equal(missing, 0);
-  assert.ok(total < 10 * 1024 * 1024, `audio should stay under 10 MB, got ${total}`);
+  assert.ok(total < 15 * 1024 * 1024, `audio should stay under 15 MB, got ${total}`);
 });
 
 test("static site uses relative paths and has no API references", () => {

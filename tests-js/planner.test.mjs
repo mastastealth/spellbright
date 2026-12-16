@@ -18,7 +18,7 @@ import {
 } from "../site/js/planner.js";
 
 const bank = JSON.parse(readFileSync(new URL("../site/wordbank.json", import.meta.url), "utf8"));
-const byGrade = new Map([1, 2, 3].map((grade) => [grade, bank.words.filter((word) => word.grade === grade)]));
+const byGrade = new Map([1, 2, 3, 4, 5].map((grade) => [grade, bank.words.filter((word) => word.grade === grade)]));
 const NOW = 1_800_000_000_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -159,10 +159,37 @@ test("grade summaries count new, learning, mastered and due", () => {
   assert.equal(summary.learning, 3);
   assert.equal(summary.due, 2);
   assert.equal(summary.new, words.length - 5);
+  assert.equal(summary.placed, 0);
 
   const all = summarizeGrades(byGrade, progress, NOW);
-  assert.deepEqual(all.map((item) => item.grade), [1, 2, 3]);
+  assert.deepEqual(all.map((item) => item.grade), [1, 2, 3, 4, 5]);
   assert.equal(all.reduce((sum, item) => sum + item.words, 0), bank.words.length);
+});
+
+test("placed-out words are skipped by plans and counted separately in summaries", () => {
+  const words = byGrade.get(1);
+  const placedIds = new Set(words.slice(0, 100).map((word) => word.id));
+  const progress = cardsFor(words.slice(50, 70), { dueAt: NOW - DAY_MS }); // some overlap placed + some unplaced due
+  const plan = planSession(words, progress, NOW, { placedIds });
+  assert.equal(plan.words.length, 12);
+  assert.ok(plan.words.every((word) => !placedIds.has(word.id)));
+  assert.equal(plan.words[0].order, 101);
+  assert.equal(plan.dueAvailable, 0);
+
+  const summary = gradeSummary(1, words, progress, NOW, placedIds);
+  assert.equal(summary.placed, 100);
+  assert.equal(summary.due, 0);
+  assert.equal(summary.learning, 0);
+  assert.equal(summary.new, words.length - 100);
+
+  const allPlaced = new Set(words.map((word) => word.id));
+  assert.equal(planSession(words, new Map(), NOW, { placedIds: allPlaced }).words.length, 0);
+  assert.equal(nextDueTime(words, cardsFor(words.slice(0, 2), { dueAt: NOW + DAY_MS }), NOW, allPlaced), null);
+
+  // Only unplaced words can become due again.
+  const mixed = new Set(words.slice(0, 1).map((word) => word.id));
+  const dueCards = cardsFor(words.slice(0, 2), { dueAt: NOW + DAY_MS });
+  assert.equal(nextDueTime(words, dueCards, NOW, mixed), NOW + DAY_MS);
 });
 
 test("streak follows consecutive active days ending today or yesterday", () => {

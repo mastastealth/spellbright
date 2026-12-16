@@ -1,4 +1,0 @@
--r requirements.txt
-pytest>=8
-# Only needed to re-extract the K12Reader source PDFs with scripts/extract_k12reader.py.
-pymupdf>=1.24

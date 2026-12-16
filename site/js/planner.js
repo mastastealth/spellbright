@@ -9,7 +9,7 @@ export const SESSION_TARGET = 12;
 export const MIN_NEW_WORDS = 4;
 export const DAILY_GOAL = 10;
 export const ACTIVITY_DAYS = 14;
-export const VALID_GRADES = [1, 2, 3];
+export const VALID_GRADES = [1, 2, 3, 4, 5];
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const WORD_BOUNDARY = "(?<![A-Za-z'])";
@@ -136,10 +136,16 @@ export function interleave(due, next) {
  * Choose up to 12 words: overdue reviews first, plus new words while keeping at
  * least `minNew` unseen words in the plan as long as any remain.
  */
-export function planSession(gradeWords, progress, nowMs, { sessionTarget = SESSION_TARGET, minNew = MIN_NEW_WORDS } = {}) {
+export function planSession(
+  gradeWords,
+  progress,
+  nowMs,
+  { sessionTarget = SESSION_TARGET, minNew = MIN_NEW_WORDS, placedIds = new Set() } = {},
+) {
   const dueAll = [];
   const unseenAll = [];
   for (const word of gradeWords) {
+    if (placedIds.has(word.id)) continue; // already known from the placement test
     const card = cardsFor(progress, word.id);
     if (card && card.seen) {
       if (card.dueAt === null || card.dueAt === undefined || card.dueAt <= nowMs) dueAll.push(word);
@@ -173,9 +179,13 @@ export function planSession(gradeWords, progress, nowMs, { sessionTarget = SESSI
   };
 }
 
-export function gradeSummary(grade, gradeWords, progress, nowMs) {
-  const counts = { new: 0, learning: 0, mastered: 0, due: 0 };
+export function gradeSummary(grade, gradeWords, progress, nowMs, placedIds = new Set()) {
+  const counts = { new: 0, learning: 0, mastered: 0, placed: 0, due: 0 };
   for (const word of gradeWords) {
+    if (placedIds.has(word.id)) {
+      counts.placed += 1;
+      continue;
+    }
     const card = cardsFor(progress, word.id);
     if (!card || !card.seen) {
       counts.new += 1;
@@ -191,14 +201,15 @@ export function gradeSummary(grade, gradeWords, progress, nowMs) {
 /**
  * @param {Map<number, Array>|Record<number, Array>} wordsByGrade
  */
-export function summarizeGrades(wordsByGrade, progress, nowMs, grades = VALID_GRADES) {
+export function summarizeGrades(wordsByGrade, progress, nowMs, grades = VALID_GRADES, placedIds = new Set()) {
   const getWords = (grade) => (wordsByGrade instanceof Map ? wordsByGrade.get(grade) : wordsByGrade[grade]) || [];
-  return grades.map((grade) => gradeSummary(grade, getWords(grade), progress, nowMs));
+  return grades.map((grade) => gradeSummary(grade, getWords(grade), progress, nowMs, placedIds));
 }
 
-export function nextDueTime(words, progress, nowMs) {
+export function nextDueTime(words, progress, nowMs, placedIds = new Set()) {
   let soonest = null;
   for (const word of words) {
+    if (placedIds.has(word.id)) continue;
     const card = cardsFor(progress, word.id);
     if (!card || !card.seen || card.dueAt === null || card.dueAt === undefined) continue;
     if (card.dueAt > nowMs && (soonest === null || card.dueAt < soonest)) soonest = card.dueAt;

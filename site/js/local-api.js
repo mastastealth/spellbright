@@ -19,7 +19,7 @@ import {
 import { publicProgress, review, statusOf } from "./srs.js";
 import { IdbStore } from "./store.js";
 
-const WORD_STATUSES = ["all", "new", "learning", "mastered"];
+const WORD_STATUSES = ["all", "new", "learning", "mastered", "placed"];
 const BACKUP_ERROR = "That file is not a Spellbright backup.";
 
 function isFiniteNumber(value) {
@@ -96,26 +96,59 @@ export class LocalBackend {
     return this.byId.get(wordId) || null;
   }
 
+  get orderedWords() {
+    if (!this._orderedWords) {
+      this._orderedWords = [...this.wordList].sort((a, b) => a.grade - b.grade || a.order - b.order);
+    }
+    return this._orderedWords;
+  }
+
   _gradeWords(grade) {
     const value = Number(grade);
-    if (!VALID_GRADES.includes(value)) throw new Error("grade must be one of 1, 2, 3");
+    if (!VALID_GRADES.includes(value)) throw new Error(`grade must be one of ${VALID_GRADES.join(", ")}`);
     return { grade: value, words: this.byGrade.get(value) };
+  }
+
+  async _placementContext() {
+    const record = await this.store.getPlacement();
+    const placedIds = new Set(record && Array.isArray(record.placedIds) ? record.placedIds : []);
+    return { record, placedIds };
+  }
+
+  _buildPlacementRecord(rawIds, testedCount = 0, correctCount = 0, createdAt = null) {
+    const ids = Array.isArray(rawIds) ? rawIds.filter((id) => typeof id === "string" && this.byId.has(id)) : [];
+    const placedIds = [...new Set(ids)].sort();
+    const placedSet = new Set(placedIds);
+    const skippedCount = placedIds.length;
+    const startWord = this.orderedWords.find((word) => !placedSet.has(word.id)) || null;
+    const timestamp = typeof createdAt === "string" && createdAt ? createdAt : new Date(this.now()).toISOString();
+    const tested = Math.max(0, Math.trunc(Number(testedCount) || 0));
+    const correct = Math.min(tested, Math.max(0, Math.trunc(Number(correctCount) || 0)));
+    const result = startWord
+      ? { startGrade: startWord.grade, startWeek: startWord.week, startWordId: startWord.id, skippedCount, testedCount: tested, correctCount: correct, createdAt: timestamp }
+      : { startGrade: Math.max(...VALID_GRADES), startWeek: 36, startWordId: null, skippedCount, testedCount: tested, correctCount: correct, createdAt: timestamp };
+    return { key: "placement", placedIds, result, createdAt: timestamp };
   }
 
   async overview(grade, localDate) {
     const { grade: gradeNumber, words: gradeWords } = this._gradeWords(grade);
     const today = parseLocalDate(localDate);
     const nowMs = this.now();
-    const [progress, attempts] = await Promise.all([this.store.getAllProgress(), this.store.getAllAttempts()]);
+    const [progress, attempts, placementContext] = await Promise.all([
+      this.store.getAllProgress(),
+      this.store.getAllAttempts(),
+      this._placementContext(),
+    ]);
+    const { record: placementRecord, placedIds } = placementContext;
 
-    const grades = summarizeGrades(this.byGrade, progress, nowMs, VALID_GRADES);
+    const grades = summarizeGrades(this.byGrade, progress, nowMs, VALID_GRADES, placedIds);
     for (const item of grades) {
-      const gradePlan = planSession(this.byGrade.get(item.grade), progress, nowMs);
+      const gradePlan = planSession(this.byGrade.get(item.grade), progress, nowMs, { placedIds });
       item.ready = gradePlan.words.length;
       item.readyDue = gradePlan.due.length;
       item.readyNew = gradePlan.new.length;
     }
-    const plan = planSession(gradeWords, progress, nowMs);
+    const plan = planSession(gradeWords, progress, nowMs, { placedIds });
     const current = grades.find((item) => item.grade === gradeNumber);
 
     let totalCorrect = 0;
@@ -145,6 +178,7 @@ export class LocalBackend {
       new: grades.reduce((sum, item) => sum + item.new, 0),
       learning: grades.reduce((sum, item) => sum + item.learning, 0),
       mastered: grades.reduce((sum, item) => sum + item.mastered, 0),
+      placed: grades.reduce((sum, item) => sum + item.placed, 0),
       due: grades.reduce((sum, item) => sum + item.due, 0),
     };
 
@@ -153,8 +187,9 @@ export class LocalBackend {
       grades,
       current,
       totals,
+      placement: placementRecord ? placementRecord.result : null,
       plan: { total: plan.words.length, due: plan.due.length, new: plan.new.length },
-      nextDueAt: nextDueTime(gradeWords, progress, nowMs),
+      nextDueAt: nextDueTime(gradeWords, progress, nowMs, placedIds),
       streak: computeStreak(activeDates, today),
       today: { attempts: dayAttempts, correct: dayCorrect, goal: DAILY_GOAL },
       accuracy: attempts.length ? Math.round((1000 * totalCorrect) / attempts.length) / 10 : null,
@@ -167,8 +202,9 @@ export class LocalBackend {
   async session(grade) {
     const { grade: gradeNumber, words: gradeWords } = this._gradeWords(grade);
     const nowMs = this.now();
-    const progress = await this.store.getAllProgress();
-    const plan = planSession(gradeWords, progress, nowMs);
+    const [progress, placementContext] = await Promise.all([this.store.getAllProgress(), this._placementContext()]);
+    const { placedIds } = placementContext;
+    const plan = planSession(gradeWords, progress, nowMs, { placedIds });
     const words = plan.words.map((word) => {
       const card = progress.get(word.id);
       return {
@@ -182,7 +218,7 @@ export class LocalBackend {
       counts: { total: words.length, due: plan.due.length, new: plan.new.length },
       dueAvailable: plan.dueAvailable,
       newAvailable: plan.newAvailable,
-      nextDueAt: words.length ? null : nextDueTime(gradeWords, progress, nowMs),
+      nextDueAt: words.length ? null : nextDueTime(gradeWords, progress, nowMs, placedIds),
     };
   }
 
@@ -222,11 +258,12 @@ export class LocalBackend {
     if (!Number.isInteger(offset) || offset < 0) throw new Error("offset must be a non-negative integer.");
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("limit must be between 1 and 100.");
     const needle = String(q ?? "").trim().toLowerCase();
-    const progress = await this.store.getAllProgress();
+    const [progress, placementContext] = await Promise.all([this.store.getAllProgress(), this._placementContext()]);
+    const { placedIds } = placementContext;
     const matched = [];
     for (const word of gradeWords) {
       const card = progress.get(word.id);
-      const state = card ? statusOf(card) : "new";
+      const state = placedIds.has(word.id) ? "placed" : card ? statusOf(card) : "new";
       if (status !== "all" && state !== status) continue;
       if (needle && !word.word.includes(needle) && !word.display.toLowerCase().includes(needle)) continue;
       matched.push({ word, card, state });
@@ -253,6 +290,17 @@ export class LocalBackend {
     return { ok: true };
   }
 
+  /**
+   * Save a placement result. `placedIds` are words the test says the child
+   * already knows; they are skipped in future sessions and shown as placed out.
+   */
+  async savePlacement({ placedIds, testedCount = 0, correctCount = 0 } = {}) {
+    if (!Array.isArray(placedIds)) throw new Error("placedIds must be an array.");
+    const record = this._buildPlacementRecord(placedIds, testedCount, correctCount);
+    await this.store.savePlacement(record);
+    return { ok: true, placement: record.result };
+  }
+
   async exportProgress() {
     const data = await this.store.exportData();
     return {
@@ -262,6 +310,7 @@ export class LocalBackend {
       wordCount: this.wordList.length,
       progress: data.progress,
       attempts: data.attempts,
+      placement: data.placement || null,
     };
   }
 
@@ -271,8 +320,20 @@ export class LocalBackend {
     if (payload.progress.length > 5000 || payload.attempts.length > 500_000) throw new Error(BACKUP_ERROR);
     const progress = payload.progress.map(normalizeProgressRow);
     const attempts = payload.attempts.map(normalizeAttemptRow);
-    await this.store.replaceAll(progress, attempts);
-    return { ok: true, progressCount: progress.length, attemptCount: attempts.length };
+    let placement = null;
+    if (payload.placement !== null && payload.placement !== undefined) {
+      const raw = payload.placement;
+      if (typeof raw !== "object" || !Array.isArray(raw.placedIds)) throw new Error(BACKUP_ERROR);
+      const result = raw.result && typeof raw.result === "object" ? raw.result : {};
+      placement = this._buildPlacementRecord(raw.placedIds, result.testedCount, result.correctCount, raw.createdAt || result.createdAt);
+    }
+    await this.store.replaceAll(progress, attempts, placement);
+    return {
+      ok: true,
+      progressCount: progress.length,
+      attemptCount: attempts.length,
+      placement: placement ? placement.result : null,
+    };
   }
 }
 

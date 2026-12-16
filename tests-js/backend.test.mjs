@@ -29,7 +29,7 @@ test("word bank loads from JSON and exposes lookup", async () => {
     const body = readFileSync(url, "utf8");
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(body)) });
   });
-  assert.equal(raw.words.length, 1439);
+  assert.equal(raw.words.length, 2950);
   const { backend } = setup();
   assert.equal(backend.getWord("g1-w01-01").word, "the");
   assert.equal(backend.getWord("nope"), null);
@@ -39,12 +39,13 @@ test("initial overview is empty, ready and matches the old API shape", async () 
   const { backend } = setup();
   const data = await backend.overview(1, TODAY);
   assert.equal(data.grade, 1);
-  assert.deepEqual(data.totals, { words: 1439, new: 1439, learning: 0, mastered: 0, due: 0 });
+  assert.deepEqual(data.totals, { words: 2950, new: 2950, learning: 0, mastered: 0, placed: 0, due: 0 });
   assert.deepEqual(data.plan, { total: 12, due: 0, new: 12 });
   assert.deepEqual(data.current, {
-    grade: 1, words: 287, new: 287, learning: 0, mastered: 0, due: 0, ready: 12, readyDue: 0, readyNew: 12,
+    grade: 1, words: 287, new: 287, learning: 0, mastered: 0, placed: 0, due: 0, ready: 12, readyDue: 0, readyNew: 12,
   });
-  assert.deepEqual(data.grades.map((item) => item.words), [287, 576, 576]);
+  assert.deepEqual(data.grades.map((item) => item.words), [287, 576, 576, 756, 755]);
+  assert.equal(data.placement, null);
   assert.equal(data.streak, 0);
   assert.deepEqual(data.today, { attempts: 0, correct: 0, goal: 10 });
   assert.equal(data.accuracy, null);
@@ -91,7 +92,7 @@ test("correct answer updates schedule, overview, stats and next session", async 
 
   const data = await backend.overview(1, TODAY);
   assert.equal(data.totals.learning, 1);
-  assert.equal(data.totals.new, 1438);
+  assert.equal(data.totals.new, 2949);
   assert.equal(data.current.new, 286);
   assert.equal(data.current.learning, 1);
   assert.deepEqual(data.plan, { total: 12, due: 0, new: 12 });
@@ -226,7 +227,8 @@ test("reset clears progress and history", async () => {
   assert.equal((await backend.overview(1, TODAY)).totalAttempts, 2);
   await backend.reset();
   const data = await backend.overview(1, TODAY);
-  assert.deepEqual(data.totals, { words: 1439, new: 1439, learning: 0, mastered: 0, due: 0 });
+  assert.deepEqual(data.totals, { words: 2950, new: 2950, learning: 0, mastered: 0, placed: 0, due: 0 });
+  assert.equal(data.placement, null);
   assert.equal(data.totalAttempts, 0);
   assert.equal(data.streak, 0);
   assert.equal(data.accuracy, null);
@@ -242,14 +244,14 @@ test("export and import round-trip progress and answers", async () => {
   const backup = await backend.exportProgress();
   assert.equal(backup.app, "Spellbright");
   assert.equal(backup.version, 1);
-  assert.equal(backup.wordCount, 1439);
+  assert.equal(backup.wordCount, 2950);
   assert.equal(backup.progress.length, 2);
   assert.equal(backup.attempts.length, 2);
 
   const other = setup();
   other.clock.now = clock.now;
   const result = await other.backend.importProgress(JSON.parse(JSON.stringify(backup)));
-  assert.deepEqual(result, { ok: true, progressCount: 2, attemptCount: 2 });
+  assert.deepEqual(result, { ok: true, progressCount: 2, attemptCount: 2, placement: null });
   const before = await backend.overview(1, "2026-12-17");
   const after = await other.backend.overview(1, "2026-12-17");
   assert.deepEqual(after.totals, before.totals);
@@ -257,6 +259,89 @@ test("export and import round-trip progress and answers", async () => {
   assert.equal(after.accuracy, 50);
   assert.equal(after.streak, 2);
   assert.equal((await other.backend.words({ grade: 1, status: "learning" })).items.length, 2);
+});
+
+test("placement skips known words, starts at the frontier, and survives export/import", async () => {
+  const { backend } = setup();
+  const ordered = backend.orderedWords;
+  const firstFrontier = ordered.slice(0, 20).map((word) => word.id); // first 20 Grade 1 words
+  const saved = await backend.savePlacement({ placedIds: firstFrontier, testedCount: 8, correctCount: 6 });
+  assert.equal(saved.ok, true);
+  assert.equal(saved.placement.skippedCount, 20);
+  assert.equal(saved.placement.startGrade, 1);
+  assert.equal(saved.placement.startWordId, ordered[20].id);
+  assert.equal(saved.placement.testedCount, 8);
+  assert.equal(saved.placement.correctCount, 6);
+
+  const overview = await backend.overview(1, TODAY);
+  assert.equal(overview.placement.startWordId, ordered[20].id);
+  assert.equal(overview.totals.placed, 20);
+  assert.equal(overview.totals.new, 2930);
+  assert.deepEqual([overview.current.placed, overview.current.new, overview.current.learning], [20, 267, 0]);
+  assert.equal(overview.grades[0].ready, 12);
+
+  const session = await backend.session(1);
+  assert.equal(session.words.length, 12);
+  assert.equal(session.words[0].id, ordered[20].id);
+  assert.ok(session.words.every((word) => !firstFrontier.includes(word.id)));
+
+  const placedShelf = await backend.words({ grade: 1, status: "placed", limit: 100 });
+  assert.equal(placedShelf.total, 20);
+  assert.ok(placedShelf.items.every((item) => item.status === "placed"));
+  assert.equal((await backend.words({ grade: 1, status: "new", limit: 1 })).items[0].id, ordered[20].id);
+
+  // A missed placed-out word must never re-enter the practice queue.
+  await answer(backend, firstFrontier[0], 1);
+  const afterMiss = await backend.overview(1, TODAY);
+  assert.equal(afterMiss.totals.placed, 20);
+  assert.equal(afterMiss.current.placed, 20);
+  assert.equal(afterMiss.current.due, 0);
+  assert.ok((await backend.session(1)).words.every((word) => !firstFrontier.includes(word.id)));
+
+  const backup = await backend.exportProgress();
+  assert.equal(backup.placement.placedIds.length, 20);
+  const other = setup();
+  await other.backend.importProgress(JSON.parse(JSON.stringify(backup)));
+  const restored = await other.backend.overview(1, TODAY);
+  assert.equal(restored.placement.skippedCount, 20);
+  assert.equal(restored.placement.startWordId, ordered[20].id);
+  assert.equal(restored.totals.placed, 20);
+  assert.equal((await other.backend.session(1)).words[0].id, ordered[20].id);
+
+  await assert.rejects(() => backend.savePlacement({ placedIds: "nope" }), /array/);
+});
+
+test("placement spanning multiple grades selects the next grade and handles placing everything", async () => {
+  const { backend } = setup();
+  const ordered = backend.orderedWords;
+  const throughGrade3 = ordered.filter((word) => word.grade <= 3);
+  const grade4Prefix = ordered.filter((word) => word.grade === 4).slice(0, 10);
+  const placedIds = [...throughGrade3, ...grade4Prefix].map((word) => word.id);
+  const saved = await backend.savePlacement({ placedIds, testedCount: 10, correctCount: 7 });
+  assert.equal(saved.placement.startGrade, 4);
+  assert.equal(saved.placement.startWordId, ordered.find((word) => word.grade === 4 && word.order === 11).id);
+  assert.equal(saved.placement.skippedCount, placedIds.length);
+
+  const grade4 = await backend.session(4);
+  assert.equal(grade4.words[0].id, saved.placement.startWordId);
+  const grade1 = await backend.session(1);
+  assert.equal(grade1.words.length, 0);
+  assert.equal(grade1.newAvailable, 0);
+  const overview = await backend.overview(4, TODAY);
+  assert.equal(overview.totals.placed, placedIds.length);
+  assert.equal(overview.placement.startGrade, 4);
+
+  const allIds = ordered.map((word) => word.id);
+  const above = await backend.savePlacement({ placedIds: allIds, testedCount: 10, correctCount: 10 });
+  assert.equal(above.placement.startWordId, null);
+  assert.equal(above.placement.startGrade, 5);
+  const afterAll = await backend.overview(5, TODAY);
+  assert.equal(afterAll.totals.new, 0);
+  assert.deepEqual(afterAll.plan, { total: 0, due: 0, new: 0 });
+  assert.equal(afterAll.placement.skippedCount, 2950);
+  await backend.reset();
+  assert.equal((await backend.overview(5, TODAY)).placement, null);
+  assert.equal((await backend.session(1)).words.length, 12);
 });
 
 test("invalid backups are rejected without wiping existing progress", async () => {
@@ -271,6 +356,7 @@ test("invalid backups are rejected without wiping existing progress", async () =
     { version: 1, progress: [{ wordId: "x", seen: true, reps: "lots", intervalDays: 0, ease: 2.5 }], attempts: [] },
     { version: 1, progress: [], attempts: [{ wordId: "x", grade: 1, quality: 9, correct: true, answeredAt: T0, localDate: TODAY }] },
     { version: 1, progress: [], attempts: [{ wordId: "x", grade: 1, quality: 5, correct: true, answeredAt: T0, localDate: "bad" }] },
+    { version: 1, progress: [], attempts: [], placement: { placedIds: "not-an-array" } },
   ];
   for (const payload of badPayloads) {
     await assert.rejects(() => backend.importProgress(payload));

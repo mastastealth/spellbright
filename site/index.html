@@ -6,7 +6,7 @@
     <title>Spellbright — Listen. Spell. Remember.</title>
     <meta
       name="description"
-      content="A listen-and-spell game for grades 1–3 with big scrabble-style tiles, a local voice, and spaced-repetition reviews."
+      content="A listen-and-spell game for grades 1–5 with big scrabble-style tiles, pre-generated voice clips, a placement test, and spaced-repetition reviews."
     />
     <meta name="theme-color" content="#f5efe2" />
     <meta name="color-scheme" content="light" />
@@ -135,7 +135,7 @@
           <div class="hero-copy">
             <span class="eyebrow">
               <svg class="icon" aria-hidden="true"><use href="#i-spark" /></svg>
-              Grade 1–3 spelling, made to stick
+              Grade 1–5 spelling, made to stick
             </span>
             <h1>Listen. Spell.<br /><em>Remember.</em></h1>
             <p class="lede">
@@ -149,6 +149,8 @@
                   <button type="button" data-grade="1">1st</button>
                   <button type="button" data-grade="2">2nd</button>
                   <button type="button" data-grade="3">3rd</button>
+                  <button type="button" data-grade="4">4th</button>
+                  <button type="button" data-grade="5">5th</button>
                 </div>
               </div>
 
@@ -157,14 +159,19 @@
                   <span id="btn-start-label">Start practice</span>
                   <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
                 </button>
+                <button class="btn btn-soft btn-xl" id="btn-placement" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="#i-target" /></svg>
+                  <span id="btn-placement-label">Find my level</span>
+                </button>
                 <span class="plan-note" id="hero-plan-note">Loading today’s plan…</span>
               </div>
             </div>
 
             <p class="voice-status is-checking" id="voice-status">
               <span class="status-dot" aria-hidden="true"></span>
-              <span id="voice-status-text">Checking local voice…</span>
+              <span id="voice-status-text">Checking voice…</span>
             </p>
+            <p class="placement-summary" id="placement-summary" hidden></p>
           </div>
 
           <div class="hero-art" aria-hidden="true">
@@ -197,7 +204,7 @@
 
               <div class="art-badge">
                 <svg><use href="#i-star" /></svg>
-                1,439 words
+                2,950 words
               </div>
               <div class="art-note">type it · press Enter</div>
             </div>
@@ -210,7 +217,7 @@
             <div class="stat-body">
               <span class="stat-label">Words mastered</span>
               <strong class="stat-value" id="home-mastered">0</strong>
-              <span class="stat-sub" id="home-mastered-sub">of 1,439 words</span>
+              <span class="stat-sub" id="home-mastered-sub">of 2,950 words</span>
             </div>
           </div>
           <div class="stat-card">
@@ -244,7 +251,7 @@
           <div class="section-head">
             <div>
               <span class="eyebrow">Pick a path</span>
-              <h2 id="grades-heading">Three grades, one growing vocabulary.</h2>
+              <h2 id="grades-heading">Five grades, one growing vocabulary.</h2>
             </div>
             <p>Every word comes from a grade-level spelling list, so practice at school and practice at home pull in the same direction.</p>
           </div>
@@ -306,6 +313,46 @@
               </div>
               <button class="btn btn-soft btn-card" type="button" data-grade-start="3">
                 Practice Grade 3
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+              </button>
+            </article>
+
+            <article class="grade-card" data-grade="4">
+              <div class="grade-card-top">
+                <span class="grade-badge">4</span>
+                <span class="grade-ready" data-grade-ready>12 ready</span>
+              </div>
+              <h3 data-grade-title>Fourth grade</h3>
+              <p class="grade-desc" data-grade-desc>Word roots, academic vocabulary, and confident spelling.</p>
+              <div class="grade-progress">
+                <div class="bar" aria-hidden="true"><span data-grade-fill></span></div>
+                <div class="grade-meta">
+                  <span data-grade-mastered>0 / 756 mastered</span>
+                  <span>36 weeks</span>
+                </div>
+              </div>
+              <button class="btn btn-soft btn-card" type="button" data-grade-start="4">
+                Practice Grade 4
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+              </button>
+            </article>
+
+            <article class="grade-card" data-grade="5">
+              <div class="grade-card-top">
+                <span class="grade-badge">5</span>
+                <span class="grade-ready" data-grade-ready>12 ready</span>
+              </div>
+              <h3 data-grade-title>Fifth grade</h3>
+              <p class="grade-desc" data-grade-desc>Advanced roots, precise words, and grade-level academic vocabulary.</p>
+              <div class="grade-progress">
+                <div class="bar" aria-hidden="true"><span data-grade-fill></span></div>
+                <div class="grade-meta">
+                  <span data-grade-mastered>0 / 755 mastered</span>
+                  <span>36 weeks</span>
+                </div>
+              </div>
+              <button class="btn btn-soft btn-card" type="button" data-grade-start="5">
+                Practice Grade 5
                 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
               </button>
             </article>
@@ -527,7 +574,7 @@
           <div>
             <span class="eyebrow">Word shelf</span>
             <h1 class="page-title">Every word, one shelf.</h1>
-            <p class="page-lede">Browse the Grade 1–3 lists, see what you’ve mastered, and tap any speaker to hear a word.</p>
+            <p class="page-lede">Browse the Grade 1–5 lists, see what you’ve mastered, and tap any speaker to hear a word.</p>
           </div>
         </div>
 
@@ -537,6 +584,8 @@
               <button type="button" data-grade="1">Grade 1</button>
               <button type="button" data-grade="2">Grade 2</button>
               <button type="button" data-grade="3">Grade 3</button>
+              <button type="button" data-grade="4">Grade 4</button>
+              <button type="button" data-grade="5">Grade 5</button>
             </div>
             <label class="search-box">
               <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
@@ -549,6 +598,7 @@
               <button type="button" data-status="new">New</button>
               <button type="button" data-status="learning">Learning</button>
               <button type="button" data-status="mastered">Mastered</button>
+              <button type="button" data-status="placed">Placed</button>
             </div>
             <span class="shelf-count" id="words-count">Loading words…</span>
           </div>
@@ -593,8 +643,8 @@
             <span class="stat-icon tint-green"><svg class="icon" aria-hidden="true"><use href="#i-target" /></svg></span>
             <div class="stat-body">
               <span class="stat-label">Words mastered</span>
-              <strong class="stat-value"><span id="p-mastered">0</span><small id="p-mastered-of"> / 1,439</small></strong>
-              <span class="stat-sub" id="p-mastered-sub">Three weeks of remembering</span>
+              <strong class="stat-value"><span id="p-mastered">0</span><small id="p-mastered-of"> / 2,950</small></strong>
+              <span class="stat-sub" id="p-mastered-sub">0 learning · 0 placed · 2,950 still new</span>
             </div>
           </div>
           <div class="stat-card">
@@ -625,6 +675,7 @@
             <div class="breakdown-legend">
               <span><i class="legend-dot mastered"></i> Mastered</span>
               <span><i class="legend-dot learning"></i> Learning</span>
+              <span><i class="legend-dot placed"></i> Placed</span>
               <span><i class="legend-dot new"></i> New</span>
             </div>
           </section>
@@ -700,7 +751,7 @@
         </div>
         <p>
           Word lists adapted from
-          <a href="https://www.k12reader.com/spelling-worksheets/" target="_blank" rel="noreferrer noopener">K12Reader’s free Grade 1–3 master spelling lists</a>.
+          <a href="https://www.k12reader.com/spelling-worksheets/" target="_blank" rel="noreferrer noopener">K12Reader’s free Grade 1–5 master spelling lists</a>.
           Phonon voice clips are pre-generated and bundled with the app. Progress stays in this browser.
         </p>
       </div>
@@ -715,8 +766,9 @@
         </span>
         <h2 id="modal-title">Reset all progress?</h2>
         <p id="modal-desc">
-          This clears every word’s review schedule, your streak, and your answer history in this browser. Your word lists
-          and audio stay. Download a backup first if you might want them back. This cannot be undone.
+          This clears every word’s review schedule, your placement result, your streak, and your answer history in this
+          browser. Your word lists and audio stay. Download a backup first if you might want them back. This cannot be
+          undone.
         </p>
         <div class="modal-actions">
           <button class="btn btn-soft" id="btn-reset-cancel" type="button">Keep my progress</button>
