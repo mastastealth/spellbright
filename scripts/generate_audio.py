@@ -97,13 +97,11 @@ def load_overrides(bank: dict) -> dict[str, str]:
         if word not in known:
             raise SystemExit(f"audio override {key!r} does not match any word in the word bank")
         text = str(value).strip()
-        if not text:
-            raise SystemExit(f"audio override for {key!r} is empty")
-        if word != text.lower():
-            # Overrides may change punctuation/case (e.g. "is!"), but should
-            # not quietly replace one word with a completely different one.
-            if text.lower().rstrip(".!?,") != word:
-                raise SystemExit(f"audio override {key!r} -> {value!r} changes the word itself; only punctuation/casing may differ")
+        if not text or "\n" in text or len(text) > 80:
+            raise SystemExit(f"audio override for {key!r} must be a short, non-empty single line")
+        # Overrides feed only the synthesizer. They may tweak punctuation
+        # ("is!"), or give a phonetic respelling when the model mispronounces
+        # the word ("arg-yoo" for argue). The displayed/typed word is unchanged.
         overrides[word] = text
     return overrides
 

@@ -163,6 +163,7 @@ import { IdbStore } from "./js/store.js";
     feedbackText: $("feedback-text"),
     btnCheck: $("btn-check"),
     btnCheckLabel: $("btn-check-label"),
+    btnUnknown: $("btn-unknown"),
     btnClue: $("btn-clue"),
     btnHint: $("btn-hint"),
     empty: $("practice-empty"),
@@ -1126,6 +1127,7 @@ import { IdbStore } from "./js/store.js";
     el.btnSay.classList.remove("is-speaking", "is-loading", "is-nudging");
     el.btnCheck.disabled = true;
     el.btnCheckLabel.textContent = "Check word";
+    el.btnUnknown.hidden = true;
     el.btnHint.hidden = true;
     el.btnClue.hidden = true;
     el.input.disabled = true;
@@ -1155,6 +1157,7 @@ import { IdbStore } from "./js/store.js";
     el.btnCheck.disabled = false;
     el.btnCheck.hidden = false;
     el.btnCheckLabel.textContent = "Check word";
+    el.btnUnknown.hidden = true;
     el.btnHint.hidden = false;
     el.btnHint.disabled = false;
     el.btnSay.disabled = false;
@@ -1257,6 +1260,7 @@ import { IdbStore } from "./js/store.js";
     el.empty.hidden = false;
     el.emptyTitle.textContent = title;
     el.emptyText.textContent = text;
+    el.btnUnknown.hidden = true;
     setStatePill("review", pill);
     el.progressLabel.textContent = progressText;
     el.scoreLabel.textContent = scoreText;
@@ -1380,6 +1384,8 @@ import { IdbStore } from "./js/store.js";
     if (!session || session.mode === "placement" || session.phase !== "typing" || !session.current) return;
     const target = session.current.word.word;
     session.hintUsed = true;
+    el.btnHint.hidden = true;
+    if (document.activeElement === el.btnHint) el.btnHint.blur();
     const current = el.input.value;
     const next = current ? target[0] + current.slice(1) : target[0];
     el.input.value = next;
@@ -1466,6 +1472,7 @@ import { IdbStore } from "./js/store.js";
     el.tilesRow.classList.add("is-correct");
     el.board.classList.remove("is-wrong");
     el.board.classList.add("is-correct");
+    el.btnUnknown.hidden = true;
     el.btnHint.hidden = true;
     el.btnClue.hidden = true;
     el.clueBox.hidden = true;
@@ -1526,16 +1533,19 @@ import { IdbStore } from "./js/store.js";
     el.tilesRow.classList.add("is-wrong");
     const hasClue = Boolean(current.word.clue);
     if (hasClue) {
-      setFeedback("wrong", "Not quite — listen again, or try the sentence clue.", "x");
+      setFeedback("wrong", "Not quite — listen again, try the clue, or press I don’t know.", "x");
       el.btnClue.classList.add("is-highlighted");
     } else {
-      setFeedback("wrong", "Not quite — listen again and fix the letters.", "x");
+      setFeedback("wrong", "Not quite — listen again, fix the letters, or press I don’t know.", "x");
     }
+    el.btnUnknown.hidden = false;
     el.btnSay.classList.add("is-nudging");
     setSayHint("Press <kbd>Space</kbd> to hear it again");
     setTimeout(() => el.btnSay.classList.remove("is-nudging"), 1900);
 
-    if (!session.queue.some((item) => item.word.id === current.word.id)) {
+    // One reinforcement per word per session: an original miss is requeued,
+    // but missing the retry copy does not add another copy (no endless loop).
+    if (!current.retry && !session.queue.some((item) => item.word.id === current.word.id)) {
       const retryItem = { word: current.word, retry: true };
       session.queue.splice(Math.min(3, session.queue.length), 0, retryItem);
     }
@@ -1549,6 +1559,57 @@ import { IdbStore } from "./js/store.js";
       responseMs: elapsed,
       localDate: todayLocal(),
     });
+  }
+
+  /**
+   * After a miss the child can give up and see the spelling. This completes
+   * the word with no points, keeps the retry copy queued for reinforcement,
+   * and advances through the normal "correct" state.
+   */
+  function revealPracticeAnswer() {
+    const session = state.session;
+    if (!session || session.mode === "placement" || session.phase !== "typing" || !session.current) return;
+    const current = session.current;
+    const word = current.word;
+    const firstCompletion = !session.results.has(word.id);
+    if (firstCompletion) {
+      session.results.set(word.id, {
+        word,
+        firstTry: false,
+        hintsUsed: true,
+        revealed: true,
+        points: 0,
+        elapsedMs: Math.max(0, Math.round(performance.now() - session.currentStartedAt)),
+      });
+      session.completedIds.add(word.id);
+    }
+    if (!current.retry && !session.queue.some((item) => item.word.id === word.id)) {
+      session.queue.splice(Math.min(3, session.queue.length), 0, { word, retry: true });
+    }
+    session.phase = "correct";
+    session.typedValue = word.word;
+    el.input.value = word.word;
+    el.input.disabled = true;
+    el.input.blur();
+    el.tilesRow.classList.remove("is-wrong");
+    el.tilesRow.classList.add("is-correct");
+    el.board.classList.remove("is-wrong");
+    el.board.classList.add("is-correct");
+    el.btnUnknown.hidden = true;
+    if (document.activeElement === el.btnUnknown) el.btnUnknown.blur();
+    el.btnHint.hidden = true;
+    el.btnClue.hidden = true;
+    el.btnClue.classList.remove("is-highlighted");
+    el.clueBox.hidden = true;
+    el.btnSay.classList.remove("is-nudging");
+    renderTiles(word.word, { animate: false });
+    const isLast = session.queue.length === 0;
+    el.btnCheckLabel.textContent = isLast ? "See results" : "Next word";
+    setSayHint(isLast ? "Press <kbd>Enter</kbd> to see your results" : "Press <kbd>Enter</kbd> for the next word");
+    setStatePill("review", "Answer shown");
+    setFeedback("info", `No worries — the word is “${displayWord(word.display)}”.`, "");
+    updatePracticeTop();
+    speakWord({ auto: false });
   }
 
   function advancePractice() {
@@ -1705,6 +1766,7 @@ import { IdbStore } from "./js/store.js";
     el.btnCheck.disabled = false;
     el.btnCheck.hidden = false;
     el.btnCheckLabel.textContent = "Check word";
+    el.btnUnknown.hidden = false;
     el.btnHint.hidden = true;
     el.btnClue.hidden = true;
     el.btnClue.classList.remove("is-highlighted");
@@ -1764,6 +1826,7 @@ import { IdbStore } from "./js/store.js";
 
     el.input.disabled = true;
     el.input.blur();
+    el.btnUnknown.hidden = true;
     el.tilesRow.classList.remove("is-wrong", "is-correct");
     el.tilesRow.classList.add(isCorrect ? "is-correct" : "is-wrong");
     el.board.classList.remove("is-wrong", "is-correct");
@@ -1798,6 +1861,47 @@ import { IdbStore } from "./js/store.js";
       session.nextTimer = setTimeout(() => {
         if (state.session === sessionRef && state.session.phase === "placement-feedback") advancePlacement();
       }, 1050);
+    }
+  }
+
+  /** Placement "I don't know": counts as incorrect, shows the spelling, then moves on. */
+  function submitPlacementUnknown() {
+    const session = state.session;
+    if (!session || session.mode !== "placement" || session.phase !== "typing" || !session.current) return;
+    const current = session.current;
+    const target = current.word.word;
+    if (session.autoTimer) clearTimeout(session.autoTimer);
+    session.testedCount += 1;
+    session.high = Math.min(session.high, current.index);
+    session.results.push({ wordId: current.word.id, index: current.index, correct: false, unknown: true });
+    session.phase = "placement-feedback";
+    session.nextIsResult = placementIsDone(session);
+    session.typedValue = target;
+    el.input.value = target;
+    el.input.disabled = true;
+    el.input.blur();
+    el.btnUnknown.hidden = true;
+    if (document.activeElement === el.btnUnknown) el.btnUnknown.blur();
+    el.btnHint.hidden = true;
+    el.btnClue.hidden = true;
+    el.clueBox.hidden = true;
+    el.tilesRow.classList.remove("is-wrong", "is-correct");
+    el.tilesRow.classList.add("is-correct");
+    el.board.classList.remove("is-wrong", "is-correct");
+    el.board.classList.add("is-correct");
+    el.btnSay.classList.remove("is-speaking", "is-loading", "is-nudging");
+    renderTiles(target, { animate: false });
+    el.btnCheckLabel.textContent = session.nextIsResult ? "See result" : "Next";
+    setSayHint(session.nextIsResult ? "Press <kbd>Enter</kbd> to see your starting point" : "Press <kbd>Space</kbd> to hear it again");
+    setFeedback("info", `The word is “${displayWord(current.word.display)}”.`, "");
+    sfx.wrong();
+    updatePlacementTop();
+    speakWord({ auto: false });
+    if (!session.nextIsResult) {
+      const sessionRef = session;
+      session.nextTimer = setTimeout(() => {
+        if (state.session === sessionRef && state.session.phase === "placement-feedback") advancePlacement();
+      }, 1500);
     }
   }
 
@@ -1897,6 +2001,12 @@ import { IdbStore } from "./js/store.js";
     });
 
     el.btnCheck.addEventListener("click", handlePracticePrimary);
+    el.btnUnknown.addEventListener("click", () => {
+      const session = state.session;
+      if (!session) return;
+      if (session.mode === "placement") submitPlacementUnknown();
+      else revealPracticeAnswer();
+    });
     el.btnClue.addEventListener("click", () => {
       if (!state.session) return;
       if (!el.clueBox.hidden) speakClue();
@@ -2024,7 +2134,7 @@ import { IdbStore } from "./js/store.js";
 
     el.summaryWords.innerHTML = summary.results
       .map((item) => {
-        const tip = item.firstTry ? "First try" : "Needed a retry";
+        const tip = item.firstTry ? "First try" : "Needed help";
         return `<span class="result-pill${item.firstTry ? "" : " is-retry"}" title="${tip}">${esc(displayWord(item.word.display))}</span>`;
       })
       .join("");

@@ -53,9 +53,10 @@ Use a normal HTTP server rather than opening `index.html` through `file://`; ES 
 
 ## What’s in the app
 
-- **Game:** the bundled voice plays the word automatically; press **Space** to repeat; type letters into scrabble-style tiles with point values; **Enter** checks/advances; **Backspace** edits. A missed word stays for correction and is requeued a few words later.
+- **Game:** the bundled voice plays the word automatically; press **Space** to repeat; type letters into scrabble-style tiles with point values; **Enter** checks/advances; **Backspace** edits. A missed word stays for correction and is requeued once a few words later.
+- **I don’t know:** after a wrong practice answer, a button appears that reveals the spelling on the tiles and plays it. The word earns no points and stays queued for its reinforcement retry. During the placement test the same button is available at any time: it marks the word incorrect, shows the spelling, and moves on without forcing a guess.
 - **Placement test:** **Find my level** on the home page. Up to 12 adaptive questions (binary search over the 2,950-word curriculum) estimate where to start. Applying the result marks earlier words as **placed out**, selects the right grade and week, and leaves them out of practice. Retake anytime; placement can be cleared with **Reset all progress**.
-- **Hints:** **First letter** fills the first tile. **Sentence clue** shows a masked sentence and plays the full sentence clip for homophones. Sentence clues leave the SRS rating unchanged; first-letter hints and retries rate as hard.
+- **Hints:** **First letter** fills the first tile and hides itself once used until the next word. **Sentence clue** shows a masked sentence and plays the full sentence clip for homophones. Sentence clues leave the SRS rating unchanged; first-letter hints and retries rate as hard.
 - **Contractions:** Grade 3–5 apostrophes are placed automatically, so typing `dont` produces **don’t** and `theyre` produces **they’re**.
 - **Spaced repetition:** each word has its own schedule in IndexedDB. Due reviews come first, new words keep flowing, and sessions mix both.
 - **Word shelf:** browse all 2,950 entries, search, filter by New / Learning / Mastered / Placed, and tap any speaker to hear the word.
@@ -79,6 +80,8 @@ Details:
 
 - Placement questions do **not** call the SRS scheduler, do not count as practice, and do not affect streak, accuracy, or points.
 - No first-letter or manual clue is shown during the test. Homophone questions automatically reveal their masked sentence and keep the **Hear sentence** button so the child knows which spelling is meant.
+- **I don’t know** counts as an incorrect answer (same as a miss), then shows the correct spelling before advancing.
+- Practice **I don’t know** appears only after a miss. Revealed words show under “Needed help” in the session summary, earn 0 points, and still return once as a retry; missing the retry does not add another copy, so retries cannot loop forever.
 - A child who gets none right starts at Grade 1, Week 1 with nothing placed.
 - Placed-out words are excluded from new-word and review queues, are not counted as mastered, and appear under the **Placed** filter on the Word shelf.
 - Placement results are saved in IndexedDB and included in JSON backups. Restoring a backup selects the placement's starting grade.
@@ -101,20 +104,26 @@ The generator writes `site/audio/manifest.json` with the voice, model, format, e
 
 ### Pronunciation overrides and touch-ups
 
-`scripts/source/audio_overrides.json` maps words whose raw spelling produced a bad take to a punctuation-only synthesis tweak while keeping the displayed/typed word unchanged:
+`scripts/source/audio_overrides.json` changes only what is sent to the synthesizer, never the displayed or typed word:
 
 ```json
 {
+  "argue": "arg-yoo",
   "hat": "hat.",
   "is": "is!"
 }
 ```
 
-These two words had bad clips from the original batch (`hat` was nearly silent; `is` had an extra trailing syllable). Both were regenerated and verified with local speech-to-text (`Hat`, `Is`). Overrides may only change casing/punctuation, never the word itself.
+- `hat` was nearly silent in the original batch → punctuation tweak `hat.`.
+- `is` picked up an extra trailing syllable → punctuation tweak `is!`.
+- `argue` was being pronounced like “argan” → phonetic respelling `arg-yoo`.
+
+All three were regenerated and checked against the local speech-to-text model (`Hat`, `Is`, `Argue`).
 
 To regenerate individual clips without touching the rest:
 
 ```sh
+python3 scripts/generate_audio.py --only argue
 python3 scripts/generate_audio.py --only is,hat
 python3 scripts/generate_audio.py --only photosynthesis        # word + clue clip
 ```
@@ -296,6 +305,7 @@ Current: **37 tests passing**.
 The workflow runs these before deploying. IndexedDB and the UI are browser-tested in Chromium and Firefox 162:
 
 - Full 12-word session, retry queue, clue audio, summary, confetti, export → reset → restore.
+- **I don’t know** in practice (answer reveal, 0 points, one bounded retry) and in the placement test (counts incorrect, shows answer, continues).
 - Placement test through apply (with a simulated Grade 4 threshold and an all-correct path).
 - Version-1 → version-2 IndexedDB upgrade preserving progress.
 - Backup containing a placement restored and selecting the saved start grade.

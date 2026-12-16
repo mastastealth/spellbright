@@ -51,7 +51,7 @@ test("audio manifest and every clip exist on disk", () => {
   assert.equal(manifest.mime, "audio/ogg");
   assert.equal(manifest.wordClips, 2950);
   assert.equal(manifest.clueClips, 92);
-  assert.deepEqual(manifest.overrides, { hat: "hat.", is: "is!" });
+  assert.deepEqual(manifest.overrides, { argue: "arg-yoo", hat: "hat.", is: "is!" });
   let total = 0;
   let missing = 0;
   for (const word of bank.words) {

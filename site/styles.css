@@ -2122,6 +2122,16 @@ body[data-view="practice"] .streak-chip {
   margin-left: 2px;
 }
 
+.btn-unknown {
+  color: #7c4a12;
+  border-color: rgba(217, 148, 35, 0.34);
+  background: #fffaf0;
+}
+
+.btn-unknown:hover {
+  background: #fff5e0;
+}
+
 .btn-soft.is-highlighted {
   border-color: rgba(224, 106, 75, 0.5);
   background: #fff5ef;
