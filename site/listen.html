@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Spellbright — Word audio review</title>
+    <meta
+      name="description"
+      content="Play Spellbright spelling words in succession by grade, flash each word on screen, and flag any clips that sound off."
+    />
+    <meta name="theme-color" content="#f5efe2" />
+    <meta name="color-scheme" content="light" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./listen.css" />
+  </head>
+  <body data-view="listen">
+    <header class="listen-header">
+      <a class="brand" href="./" aria-label="Back to Spellbright">
+        <span class="brand-tile tiny" aria-hidden="true">S</span>
+        <span class="brand-word">Spellbright</span>
+      </a>
+      <span class="listen-header-tag">Word audio review</span>
+      <a class="btn btn-soft listen-back-link" href="./">Back to app</a>
+    </header>
+
+    <main class="listen-main">
+      <section class="listen-intro" aria-labelledby="listen-title">
+        <span class="eyebrow">Audio review bench</span>
+        <h1 id="listen-title">Listen &amp; flag words by grade</h1>
+        <p>
+          Pick a grade, press Play, and each word flashes on screen as its clip plays. Use Pause, Back, Next, or
+          Replay to inspect any word. Flag clips that sound off, then copy the flagged list.
+        </p>
+      </section>
+
+      <section class="listen-panel" aria-label="Word player">
+        <div class="listen-grades" id="listen-grades" role="group" aria-label="Choose grade"></div>
+
+        <div class="listen-meta">
+          <span id="grade-source">Loading audio source…</span>
+          <span id="listen-progress" aria-live="polite">—</span>
+        </div>
+        <div class="listen-progress-track" aria-hidden="true">
+          <span id="listen-progress-fill"></span>
+        </div>
+
+        <div class="listen-stage" id="listen-stage">
+          <div class="listen-week" id="listen-week">—</div>
+          <div class="listen-word" id="listen-word" aria-live="polite">…</div>
+          <div class="listen-status" id="listen-status">Loading word bank…</div>
+        </div>
+
+        <div class="listen-controls" aria-label="Playback controls">
+          <button class="btn btn-soft listen-nav-btn" id="btn-back" type="button" aria-keyshortcuts="ArrowLeft">
+            <span aria-hidden="true">◀</span> Back
+          </button>
+          <button
+            class="btn btn-primary btn-xl listen-play-btn"
+            id="btn-play"
+            type="button"
+            aria-keyshortcuts="Space"
+          >
+            Play
+          </button>
+          <button class="btn btn-soft listen-nav-btn" id="btn-next" type="button" aria-keyshortcuts="ArrowRight">
+            Next <span aria-hidden="true">▶</span>
+          </button>
+          <button class="btn btn-soft listen-nav-btn" id="btn-replay" type="button" aria-keyshortcuts="R">
+            ↻ Replay
+          </button>
+        </div>
+
+        <div class="listen-secondary">
+          <button class="listen-flag-btn" id="btn-flag" type="button" aria-pressed="false" aria-keyshortcuts="F">
+            Flag this word
+          </button>
+          <label class="listen-gap">
+            Gap
+            <select id="gap-select">
+              <option value="300">0.3 s</option>
+              <option value="600" selected>0.6 s</option>
+              <option value="1000">1.0 s</option>
+              <option value="1500">1.5 s</option>
+            </select>
+          </label>
+          <span class="listen-shortcuts" aria-hidden="true">Space play/pause · ←/→ back/next · R replay · F flag</span>
+        </div>
+
+        <p class="listen-alert" id="audio-alert" role="alert" hidden></p>
+      </section>
+
+      <section class="listen-flags-panel" aria-labelledby="flags-title">
+        <div class="listen-flags-head">
+          <div>
+            <h2 id="flags-title">Flagged words</h2>
+            <p id="flags-sub" class="listen-flags-sub">No flags in this grade yet.</p>
+          </div>
+          <div class="listen-flag-actions">
+            <button class="btn btn-soft listen-small-btn" id="btn-copy-flags" type="button" disabled>
+              Copy flagged list
+            </button>
+            <button class="btn btn-soft listen-small-btn" id="btn-clear-flags" type="button" disabled>
+              Clear flags
+            </button>
+          </div>
+        </div>
+        <ol class="flag-list" id="flag-list"></ol>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="brand-tile tiny" aria-hidden="true">S</span>
+          <div>
+            <strong>Spellbright</strong>
+            <span>Listen. Spell. Remember.</span>
+          </div>
+        </div>
+        <p>
+          Review page for bundled spellbright clips. Progress stays in this browser.
+          <a href="./">Open the practice app</a>.
+        </p>
+      </div>
+    </footer>
+
+    <script src="./listen.js" defer></script>
+  </body>
+</html>
