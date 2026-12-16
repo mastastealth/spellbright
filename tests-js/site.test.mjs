@@ -121,7 +121,25 @@ test("static site uses relative paths and has no API references", () => {
   assert.ok(html.includes('href="https://github.com/mastastealth/spellbright"'), "footer links to the GitHub repository");
   assert.ok(html.includes('type="module" src="./app.js"'));
   assert.ok(html.includes("Download backup") && html.includes("Restore backup"));
+  assert.ok(!html.includes("listen.html"), "audio review page stays out of the main app UI");
   for (const asset of ["styles.css", "app.js", "wordbank.json", "manifest.webmanifest", "icons/favicon.svg", "fonts/fraunces-latin-full-normal.woff2"]) {
+    assert.ok(existsSync(new URL(asset, site)), `missing static asset ${asset}`);
+  }
+});
+
+test("audio review page is standalone, relative and unlinked from home", () => {
+  const html = readFileSync(new URL("listen.html", site), "utf8");
+  const css = readFileSync(new URL("listen.css", site), "utf8");
+  const js = readFileSync(new URL("listen.js", site), "utf8");
+  const all = [html, css, js].join("\n");
+  assert.ok(!all.includes("/api/"));
+  assert.ok(!/https?:\/\//.test(html), "review page must load only local assets");
+  assert.ok(html.includes('href="./styles.css"') && html.includes('href="./listen.css"'));
+  assert.ok(html.includes('src="./listen.js"'));
+  for (const id of ["listen-word", "listen-grades", "btn-play", "btn-back", "btn-next", "btn-replay", "btn-flag", "flag-list"]) {
+    assert.ok(html.includes(`id="${id}"`), `review page contains #${id}`);
+  }
+  for (const asset of ["listen.html", "listen.css", "listen.js"]) {
     assert.ok(existsSync(new URL(asset, site)), `missing static asset ${asset}`);
   }
 });

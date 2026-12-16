@@ -11,6 +11,7 @@ The app is a static site in [`site/`](site/). It runs on GitHub Pages with:
 - **No API keys, no CORS, no runtime TTS, no local network permissions**
 
 **Live:** <https://mastastealth.github.io/spellbright/>  
+**Word audio review:** <https://mastastealth.github.io/spellbright/listen.html> — play words in succession by grade, flash each word on screen, flag clips that sound off, and copy the flagged list.  
 **Repository:** <https://github.com/mastastealth/spellbright>
 
 ![Spellbright home page](docs/home.png)
@@ -100,7 +101,9 @@ There are **3,042 clips**: 2,950 words + 92 sentence clues. Default output is **
 
 Opus is roughly **3× smaller than MP3** for this speech and sounds better at these bitrates. GitHub Pages serves `.ogg` as `audio/ogg`. Older Safari that cannot play Ogg Opus falls back to browser TTS, or rebuild as MP3 with one flag.
 
-The generator writes `site/audio/manifest.json` with the voice, model, format, extension, bitrate, overrides, and clip counts. The app reads it to choose URLs and the status label.
+The generator writes `site/audio/manifest.json` with the voice, model, format, extension, bitrate, overrides, clip counts, and optional per-grade word voice metadata (`wordVoices`, written by the Kokoro batch script). The app reads it to choose URLs and the status label.
+
+All 3,042 current clips use **Phonon 31M** (`Hadley`). The optional per-grade Kokoro path below is kept for experiments, not used by the current audio.
 
 ### Pronunciation overrides and touch-ups
 
@@ -205,6 +208,18 @@ Useful flags:
 
 The generator handles Phonon’s single-request limit (retries `429`/`503`), repairs its streaming WAV headers, and encodes through `ffmpeg`. Use `--only <word>` or `--force` when clue text changes, since clip reuse is keyed by filename and manifest settings.
 
+### Optional: regenerating one grade with Kokoro
+
+A single grade’s word clips can be regenerated independently with a local Kokoro-82M server (OpenAI-compatible `/v1/audio/speech`, default `http://127.0.0.1:5809/v1`):
+
+```sh
+python3 scripts/generate_kokoro_audio.py --grade 2 --voice af_heart --tts-url http://127.0.0.1:5809/v1
+```
+
+This rewrites only that grade’s **word clips**, keeps clue clips and other grades untouched, encodes with the same Ogg Opus/32 kbps settings as the main generator, and updates `wordVoices` in `site/audio/manifest.json`. It does not apply Phonon pronunciation overrides; optional Kokoro-specific touch-ups can go in `scripts/source/kokoro_overrides.json` (same `{word: synthesis_text}` shape, checked against the word bank).
+
+The standalone review page at `site/listen.html` loads `wordbank.json` and `manifest.json`, filters by grade, and plays clips in sequence with **Play/Pause**, **Back**, **Next**, **Replay**, configurable gap, keyboard shortcuts (`Space`, `←`, `→`, `R`, `F`), and per-grade flag list stored in localStorage. It is intentionally not linked from the main app UI.
+
 When adding/removing words, edit `scripts/source/`, rebuild the bank, then regenerate missing clips:
 
 ```sh
@@ -217,6 +232,9 @@ python3 scripts/generate_audio.py      # site/wordbank.json + new clips
 ```text
 site/
 ├── index.html                 views: home, practice, placement, summary, word shelf, progress
+├── listen.html                standalone word-audio review page (by grade, flags, player)
+├── listen.css                 review-page styles
+├── listen.js                  review player, sequencing, flags, clipboard export
 ├── styles.css                 felt board, tiles, placements, responsive rules
 ├── app.js                     UI + game loop + placement engine + audio playback/fallback
 ├── js/
@@ -226,7 +244,7 @@ site/
 │   └── local-api.js           client-side backend (same shapes as the original API)
 ├── wordbank.json              2,950 entries with precomputed masked clues
 ├── audio/
-│   ├── manifest.json          voice/model/format/overrides metadata
+│   ├── manifest.json          voice/model/format/overrides (+ optional per-grade metadata)
 │   ├── words/<id>.ogg         2,950 word clips
 │   └── clues/<id>.ogg         92 clue clips
 ├── fonts/                     Fraunces + Nunito WOFF2 (SIL OFL)
@@ -325,12 +343,12 @@ npm test
 # or: node --test tests-js/*.test.mjs
 ```
 
-Current: **37 tests passing**.
+Current: **38 tests passing**.
 
 - `tests-js/srs.test.mjs` — intervals, ease, misses, relearning, mastery, caps, validation.
 - `tests-js/planner.test.mjs` — plan mix, 4-new floor, ordering, interleaving, summaries, placed-out skipping, streaks, dates, clue masking.
 - `tests-js/backend.test.mjs` — client backend with an in-memory store: overview, sessions, answers, mastery over days, word shelf, reset, export/import, placement save/skip/restore, validation.
-- `tests-js/site.test.mjs` — word-bank counts (2,950; 288/575/576/756/755, **me** at `g1-w01-09`), points, clues (92/84), manifest, all 3,042 clip files present, audio under 15 MB, overrides, relative paths, no `/api/` references, backup controls, GitHub footer link.
+- `tests-js/site.test.mjs` — word-bank counts (2,950; 288/575/576/756/755, **me** at `g1-w01-09`), points, clues (92/84), manifest, all 3,042 clip files present, audio under 15 MB, overrides, relative paths, no `/api/` references, backup controls, GitHub footer link, standalone audio-review page assets.
 
 The workflow runs these before deploying. IndexedDB and the UI are browser-tested in Chromium and Firefox 162:
 
@@ -347,7 +365,9 @@ The workflow runs these before deploying. IndexedDB and the UI are browser-teste
 There is no runtime configuration. Everything is captured at build time:
 
 - Voice/model/format → `site/audio/manifest.json`
-- Pronunciation tweaks → `scripts/source/audio_overrides.json`
+- Optional per-grade voice regen (Kokoro) → `scripts/generate_kokoro_audio.py` + `wordVoices` in `site/audio/manifest.json`
+- Review page → `site/listen.html` + `site/listen.css` + `site/listen.js`
+- Pronunciation tweaks → `scripts/source/audio_overrides.json` (Phonon)
 - Word list and clues → `site/wordbank.json`
 - TTS endpoint/credentials → generator process only; nothing secret is stored in `site/`
 

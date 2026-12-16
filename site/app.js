@@ -93,6 +93,7 @@ import { IdbStore } from "./js/store.js";
       extension: "ogg",
       voice: "Phonon",
       model: "",
+      wordVoices: null,
       manifestLoaded: false,
     },
     session: null,
@@ -578,8 +579,17 @@ import { IdbStore } from "./js/store.js";
     }
     const tts = state.health.tts || {};
     if (tts.mode === "bundled") {
+      const voices = state.audio.wordVoices;
+      const entry =
+        (voices && voices.grades && voices.grades[String(state.grade)]) ||
+        (voices && voices.default) || {
+          voice: state.audio.voice,
+          model: state.audio.model,
+        };
+      const model = entry.model || state.audio.model;
+      const label = /kokoro/i.test(model) ? "Kokoro" : /phonon/i.test(model) ? "Phonon" : "Bundled";
       el.voiceStatus.className = "voice-status is-ok";
-      el.voiceStatusText.textContent = `Phonon voice ready · ${tts.voice || "Hadley"}`;
+      el.voiceStatusText.textContent = `${label} voice ready · ${entry.voice || state.audio.voice}`;
     } else if (tts.mode === "browser") {
       el.voiceStatus.className = "voice-status is-checking";
       el.voiceStatusText.textContent = "Using browser voice (bundled audio is not supported here)";
@@ -602,6 +612,7 @@ import { IdbStore } from "./js/store.js";
     state.audio.extension = (manifest && manifest.extension) || (format === "mp3" ? "mp3" : "ogg");
     state.audio.voice = (manifest && manifest.voice) || "Phonon";
     state.audio.model = (manifest && manifest.model) || "";
+    state.audio.wordVoices = manifest && manifest.wordVoices ? manifest.wordVoices : null;
     state.audio.manifestLoaded = Boolean(manifest);
     const supported =
       format === "mp3" ? probe.canPlayType("audio/mpeg") !== "" : probe.canPlayType('audio/ogg; codecs="opus"') !== "";
