@@ -30,21 +30,25 @@ test("static word bank has the expected counts, ids and points", () => {
   assert.equal(bank.words.filter((word) => word.grade === 2 && word.word === "me").length, 0);
 });
 
-test("clues are pre-masked and only present on homophone entries", () => {
+test("every Grade 2+ word has a masked sentence clue; homophones keep auto clues", () => {
   const withClues = bank.words.filter((word) => word.clue);
-  assert.equal(withClues.length, 92);
-  assert.equal(new Set(withClues.map((word) => word.word)).size, 84);
-  for (const word of withClues) {
-    assert.ok(word.maskedClue.includes("_____"), word.word);
-    assert.ok(!word.maskedClue.toLowerCase().replaceAll("_", " ").includes(word.word));
-  }
-  const clueIds = new Set(withClues.map((word) => word.id));
+  const autoClues = bank.words.filter((word) => word.autoClue);
+  assert.equal(withClues.length, 2688);
+  assert.equal(autoClues.length, 92);
+  assert.ok(autoClues.every((word) => word.clue && word.maskedClue));
   for (const word of bank.words) {
-    if (clueIds.has(word.id)) {
-      assert.ok(word.clue);
-      assert.ok(word.maskedClue);
-    } else {
+    if (word.grade >= 2) {
+      assert.ok(word.clue, `Grade ${word.grade} word ${word.word} needs a sentence clue`);
+    } else if (!word.autoClue) {
       assert.equal(word.clue, null);
+    }
+    if (word.clue) {
+      assert.ok(word.maskedClue.includes("_____"), word.word);
+      const escaped = word.display.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const pattern = new RegExp(`(?<![A-Za-z'])${escaped}(?![A-Za-z'])`, "i");
+      assert.equal((word.clue.match(new RegExp(pattern, "gi")) || []).length, 1, word.word);
+      assert.ok(!pattern.test(word.maskedClue), `${word.word} should be masked in its clue`);
+    } else {
       assert.equal(word.maskedClue, null);
     }
   }
@@ -55,7 +59,7 @@ test("audio manifest and every clip exist on disk", () => {
   assert.equal(manifest.extension, "ogg");
   assert.equal(manifest.mime, "audio/ogg");
   assert.equal(manifest.wordClips, 2950);
-  assert.equal(manifest.clueClips, 92);
+  assert.equal(manifest.clueClips, 2688);
   assert.deepEqual(manifest.overrides, {
     add: "add!",
     ago: "a-go?",
@@ -104,7 +108,7 @@ test("audio manifest and every clip exist on disk", () => {
     }
   }
   assert.equal(missing, 0);
-  assert.ok(total < 15 * 1024 * 1024, `audio should stay under 15 MB, got ${total}`);
+  assert.ok(total < 50 * 1024 * 1024, `audio should stay under 50 MB, got ${total}`);
 });
 
 test("static site uses relative paths and has no API references", () => {
@@ -121,6 +125,7 @@ test("static site uses relative paths and has no API references", () => {
   assert.ok(html.includes('href="https://github.com/mastastealth/spellbright"'), "footer links to the GitHub repository");
   assert.ok(html.includes('type="module" src="./app.js"'));
   assert.ok(html.includes("Download backup") && html.includes("Restore backup"));
+  assert.ok(html.includes("Use in Sentence"), "practice clue button uses the sentence-clue label");
   assert.ok(!html.includes("listen.html"), "audio review page stays out of the main app UI");
   for (const asset of ["styles.css", "app.js", "wordbank.json", "manifest.webmanifest", "icons/favicon.svg", "fonts/fraunces-latin-full-normal.woff2"]) {
     assert.ok(existsSync(new URL(asset, site)), `missing static asset ${asset}`);

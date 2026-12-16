@@ -57,7 +57,13 @@ def mask_clue(sentence: str, display: str) -> str:
 def main() -> None:
     clues: dict[str, str] = json.loads((SOURCE_DIR / "clues.json").read_text(encoding="utf-8"))
     clues = {k.lower(): v for k, v in clues.items()}
+    sentence_clues_path = SOURCE_DIR / "sentence_clues.json"
+    sentence_clues: dict[str, str] = {}
+    if sentence_clues_path.exists():
+        raw_sentences = json.loads(sentence_clues_path.read_text(encoding="utf-8"))
+        sentence_clues = {k.lower(): v for k, v in raw_sentences.items()}
     used_clues: set[str] = set()
+    used_sentence_clues: set[str] = set()
     words: list[dict] = []
     grades: dict[str, dict] = {}
 
@@ -93,10 +99,17 @@ def main() -> None:
         grade_words: list[dict] = []
         for order, (week, position, display) in enumerate(grade_rows, start=1):
             word = display.lower()
+            auto_clue = word in clues
             clue = clues.get(word)
+            if clue is None and grade >= 2:
+                clue = sentence_clues.get(word)
+                if clue is None:
+                    raise SystemExit(f"missing sentence clue for grade {grade} word {word!r}")
+                used_sentence_clues.add(word)
+            elif clue is not None:
+                used_clues.add(word)
             if clue is not None:
                 mask_clue(clue, display)  # fail early if a clue sentence is malformed
-                used_clues.add(word)
             grade_words.append(
                 {
                     "id": f"g{grade}-w{week:02d}-{position:02d}",
@@ -108,6 +121,7 @@ def main() -> None:
                     "order": order,
                     "points": word_points(word),
                     "clue": clue,
+                    "autoClue": auto_clue,
                 }
             )
         words.extend(grade_words)
@@ -121,6 +135,9 @@ def main() -> None:
     missing = sorted(set(clues) - used_clues)
     if missing:
         raise SystemExit(f"clue keys not found in the word bank: {missing}")
+    unused_sentence_clues = sorted(set(sentence_clues) - used_sentence_clues)
+    if unused_sentence_clues:
+        raise SystemExit(f"sentence_clue keys not used in Grade 2+: {unused_sentence_clues[:20]}")
     ids = [w["id"] for w in words]
     if len(ids) != len(set(ids)):
         raise SystemExit("duplicate word ids generated")
@@ -143,7 +160,8 @@ def main() -> None:
     }
     OUTPUT.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Wrote {len(words)} words across grades 1-5 to {OUTPUT}")
-    print(f"Clue sentences: {len(used_clues)}")
+    clue_entries = sum(1 for word in words if word["clue"])
+    print(f"Clue sentences: {len(used_clues)} distinct spellings, {clue_entries} entries ({len(used_sentence_clues)} added Grade 2+ sentence clues)")
     for g, meta in grades.items():
         print(f"  Grade {g}: {meta['count']} words")
 

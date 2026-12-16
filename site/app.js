@@ -1544,7 +1544,7 @@ import { IdbStore } from "./js/store.js";
     el.tilesRow.classList.add("is-wrong");
     const hasClue = Boolean(current.word.clue);
     if (hasClue) {
-      setFeedback("wrong", "Not quite — listen again, try the clue, or press I don’t know.", "x");
+      setFeedback("wrong", "Not quite — listen again, try Use in Sentence, or press I don’t know.", "x");
       el.btnClue.classList.add("is-highlighted");
     } else {
       setFeedback("wrong", "Not quite — listen again, fix the letters, or press I don’t know.", "x");
@@ -1784,7 +1784,7 @@ import { IdbStore } from "./js/store.js";
     el.btnSay.disabled = false;
     el.btnSay.classList.remove("is-speaking", "is-loading", "is-nudging");
     setSayHint("Press <kbd>Space</kbd> to hear it again");
-    if (rawWord.clue) {
+    if (rawWord.clue && rawWord.autoClue) {
       el.clueText.textContent = rawWord.maskedClue || rawWord.clue;
       el.clueBox.hidden = false;
       session.clueShown = true;
@@ -1797,7 +1797,7 @@ import { IdbStore } from "./js/store.js";
     updatePlacementTop();
     renderTiles("", { animate: false });
     prefetchAudio(audioUrlForWord(rawWord.id));
-    if (rawWord.clue) prefetchAudio(audioUrlForClue(rawWord.id));
+    if (rawWord.clue && rawWord.autoClue) prefetchAudio(audioUrlForClue(rawWord.id));
     focusInput();
     const sessionRef = session;
     const currentRef = session.current;

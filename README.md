@@ -57,7 +57,7 @@ Use a normal HTTP server rather than opening `index.html` through `file://`; ES 
 - **Game:** the bundled voice plays the word automatically; press **Space** to repeat; type letters into scrabble-style tiles with point values; **Enter** checks/advances; **Backspace** edits. A missed word stays for correction and is requeued once a few words later.
 - **I don’t know:** after a wrong practice answer, a button appears that reveals the spelling on the tiles and plays it. The word earns no points and stays queued for its reinforcement retry. During the placement test the same button is available at any time: it marks the word incorrect, shows the spelling, and moves on without forcing a guess.
 - **Placement test:** **Find my level** on the home page. Up to 12 adaptive questions (binary search over the 2,950-word curriculum) estimate where to start. Applying the result marks earlier words as **placed out**, selects the right grade and week, and leaves them out of practice. Retake anytime; placement can be cleared with **Reset all progress**.
-- **Hints:** **First letter** fills the first tile and hides itself once used until the next word. **Sentence clue** shows a masked sentence and plays the full sentence clip for homophones. Sentence clues leave the SRS rating unchanged; first-letter hints and retries rate as hard.
+- **Hints:** **First letter** fills the first tile and hides itself once used until the next word. **Use in Sentence** shows a masked sentence and plays the full sentence clip; every Grade 2+ word has a sentence clue, while Grade 1 keeps homophone-only clues. Sentence clues leave the SRS rating unchanged; first-letter hints and retries rate as hard.
 - **Contractions:** Grade 3–5 apostrophes are placed automatically, so typing `dont` produces **don’t** and `theyre` produces **they’re**.
 - **Spaced repetition:** each word has its own schedule in IndexedDB. Due reviews come first, new words keep flowing, and sessions mix both.
 - **Word shelf:** browse all 2,950 entries, search, filter by New / Learning / Mastered / Placed, and tap any speaker to hear the word.
@@ -80,7 +80,7 @@ The placement test is a short, audio-only level check:
 Details:
 
 - Placement questions do **not** call the SRS scheduler, do not count as practice, and do not affect streak, accuracy, or points.
-- No first-letter or manual clue is shown during the test. Homophone questions automatically reveal their masked sentence and keep the **Hear sentence** button so the child knows which spelling is meant.
+- No first-letter or manual clue button is shown during the test. Homophone questions automatically reveal their masked sentence and keep the **Hear sentence** button so the child knows which spelling is meant; general Grade 2+ sentence clues stay behind **Use in Sentence** in practice.
 - **I don’t know** counts as an incorrect answer (same as a miss), then shows the correct spelling before advancing.
 - Practice **I don’t know** appears only after a miss. Revealed words show under “Needed help” in the session summary, earn 0 points, and still return once as a retry; missing the retry does not add another copy, so retries cannot loop forever.
 - A child who gets none right starts at Grade 1, Week 1 with nothing placed.
@@ -90,20 +90,20 @@ Details:
 
 ## Audio clips and formats
 
-There are **3,042 clips**: 2,950 words + 92 sentence clues. Default output is **Ogg Opus, 32 kbps VBR, mono, 24 kHz**.
+There are **5,638 clips**: 2,950 words + 2,688 sentence clues. Default output is **Ogg Opus, 32 kbps VBR, mono, 24 kHz**.
 
-| Format | Settings | Size (3,042 clips) | Browser support |
+| Format | Settings | Size (5,638 clips) | Browser support |
 | --- | --- | --- | --- |
-| **Ogg Opus (used)** | 32 kbps VBR, mono | **12.59 MB** | Firefox 15+, Chrome/Edge 33+, Safari 18.4+ (macOS 15.4 / iOS 18.4+) |
-| Ogg Opus, lean | 24 kbps VBR, mono | ~9.5 MB | Same |
-| MP3 | 48 kbps mono | ~30–38 MB (2.5–3× larger) | Everywhere |
-| WAV | 16-bit 24 kHz mono | ~170 MB | Everywhere, wasteful |
+| **Ogg Opus (used)** | 32 kbps VBR, mono | **43.01 MB** | Firefox 15+, Chrome/Edge 33+, Safari 18.4+ (macOS 15.4 / iOS 18.4+) |
+| Ogg Opus, lean | 24 kbps VBR, mono | ~32 MB | Same |
+| MP3 | 48 kbps mono | ~100–130 MB | Everywhere |
+| WAV | 16-bit 24 kHz mono | ~520 MB | Everywhere, wasteful |
 
 Opus is roughly **3× smaller than MP3** for this speech and sounds better at these bitrates. GitHub Pages serves `.ogg` as `audio/ogg`. Older Safari that cannot play Ogg Opus falls back to browser TTS, or rebuild as MP3 with one flag.
 
 The generator writes `site/audio/manifest.json` with the voice, model, format, extension, bitrate, overrides, clip counts, and optional per-grade word voice metadata (`wordVoices`, written by the Kokoro batch script). The app reads it to choose URLs and the status label.
 
-All 3,042 current clips use **Phonon 31M** (`Hadley`). The optional per-grade Kokoro path below is kept for experiments, not used by the current audio.
+All current clips use **Phonon 31M** (`Hadley`). The optional per-grade Kokoro path below is kept for experiments, not used by the current audio.
 
 ### Pronunciation overrides and touch-ups
 
@@ -246,7 +246,7 @@ site/
 ├── audio/
 │   ├── manifest.json          voice/model/format/overrides (+ optional per-grade metadata)
 │   ├── words/<id>.ogg         2,950 word clips
-│   └── clues/<id>.ogg         92 clue clips
+│   └── clues/<id>.ogg         2,688 clue clips (every Grade 2+ word + Grade 1 homophones)
 ├── fonts/                     Fraunces + Nunito WOFF2 (SIL OFL)
 ├── icons/                     favicon, PWA icons, apple-touch icon
 ├── manifest.webmanifest
@@ -306,7 +306,7 @@ Built from K12Reader’s free Grade 1–5 master spelling lists:
 | 4 | [Master list](https://www.k12reader.com/spelling/Fourth-Grade-Master-Spelling-Lists.pdf) | **756** |
 | 5 | [Master list](https://www.k12reader.com/spelling/Fifth-Grade-Master-Spelling-Lists.pdf) | 756 − duplicate **exponent** = **755** |
 
-Totals: **2,950 entries**, **2,798 distinct spellings**, 36 weeks per grade. Raw grades 1–3 have 8 or 16 words per week; grades 4–5 have 21 words per week. Words repeated across grades stay as separate entries with separate schedules. Contractions: 27 in Grade 3, 1 each in Grades 4 and 5 (apostrophes auto-placed). 92 entries (84 distinct spellings) carry homophone sentence clues, including *affect/effect*, *cell/sell*, *cents/sense*, *close/clothes*, *dew/do/due*, *heard/herd*, *knight/night*, *principal/principle*, *root/route*, *sight/site*.
+Totals: **2,950 entries**, **2,798 distinct spellings**, 36 weeks per grade. Raw grades 1–3 have 8 or 16 words per week; grades 4–5 have 21 words per week. Words repeated across grades stay as separate entries with separate schedules. Contractions: 27 in Grade 3, 1 each in Grades 4 and 5 (apostrophes auto-placed). **2,688 entries (2,547 distinct spellings) carry sentence clues**: 92 homophone entries (84 distinct spellings, including *affect/effect*, *cell/sell*, *cents/sense*, *close/clothes*, *dew/do/due*, *heard/herd*, *knight/night*, *principal/principle*, *root/route*, *sight/site*) plus a sentence clue for every Grade 2+ word. The original 92 homophone entries carry `autoClue: true`; general sentence clues carry `autoClue: false` and appear in practice via **Use in Sentence**.
 
 Curation notes:
 
@@ -318,7 +318,8 @@ Source files:
 
 ```text
 scripts/source/k12reader_grade1.tsv … k12reader_grade5.tsv
-scripts/source/clues.json
+scripts/source/clues.json             # homophone clues + auto-reveal in placement
+scripts/source/sentence_clues.json    # general Grade 2+ sentence clues
 scripts/source/audio_overrides.json
 scripts/source/wordbank.json          # generated canonical bank
 ```
@@ -348,7 +349,7 @@ Current: **38 tests passing**.
 - `tests-js/srs.test.mjs` — intervals, ease, misses, relearning, mastery, caps, validation.
 - `tests-js/planner.test.mjs` — plan mix, 4-new floor, ordering, interleaving, summaries, placed-out skipping, streaks, dates, clue masking.
 - `tests-js/backend.test.mjs` — client backend with an in-memory store: overview, sessions, answers, mastery over days, word shelf, reset, export/import, placement save/skip/restore, validation.
-- `tests-js/site.test.mjs` — word-bank counts (2,950; 288/575/576/756/755, **me** at `g1-w01-09`), points, clues (92/84), manifest, all 3,042 clip files present, audio under 15 MB, overrides, relative paths, no `/api/` references, backup controls, GitHub footer link, standalone audio-review page assets.
+- `tests-js/site.test.mjs` — word-bank counts (2,950; 288/575/576/756/755, **me** at `g1-w01-09`), points, clues (2,688 entries / 2,547 distinct spellings; every Grade 2+ word; 92 auto clues; masking), manifest, all 5,638 clip files present, overrides, relative paths, no `/api/` references, backup controls, GitHub footer link, standalone audio-review page assets.
 
 The workflow runs these before deploying. IndexedDB and the UI are browser-tested in Chromium and Firefox 162:
 

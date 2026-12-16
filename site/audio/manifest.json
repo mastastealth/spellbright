@@ -8,7 +8,7 @@
   "bitrate": "32k",
   "sampleRate": 24000,
   "wordClips": 2950,
-  "clueClips": 92,
+  "clueClips": 2688,
   "overrides": {
     "add": "add!",
     "ago": "a-go?",
@@ -35,5 +35,5 @@
     "wash": "wahsh",
     "wind": "wind!"
   },
-  "generatedAt": "2026-12-16T21:22:20+00:00"
+  "generatedAt": "2026-12-16T22:41:03+00:00"
 }
