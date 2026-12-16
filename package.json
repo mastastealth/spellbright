@@ -1,0 +1,13 @@
+{
+  "name": "spellbright",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A listen-and-spell typing game for grades 1-3 with spaced repetition, built for static hosting.",
+  "scripts": {
+    "test": "node --test tests-js/*.test.mjs",
+    "test:legacy": "/usr/bin/python3 -m pytest",
+    "serve": "python3 -m http.server 3460 --directory site",
+    "audio": "python3 scripts/generate_audio.py"
+  }
+}

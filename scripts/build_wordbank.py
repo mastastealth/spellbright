@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Build app/wordbank.json from the extracted K12Reader lists and clue sentences.
+
+Usage:
+    python3 scripts/build_wordbank.py
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE_DIR = ROOT / "scripts" / "source"
+OUTPUT = ROOT / "app" / "wordbank.json"
+
+SCRABBLE_POINTS = {
+    **{letter: 1 for letter in "aeioulnstr"},
+    "d": 2,
+    "g": 2,
+    "b": 3,
+    "c": 3,
+    "m": 3,
+    "p": 3,
+    "f": 4,
+    "h": 4,
+    "v": 4,
+    "w": 4,
+    "y": 4,
+    "k": 5,
+    "j": 8,
+    "x": 8,
+    "q": 10,
+    "z": 10,
+}
+
+VALID_WORD = re.compile(r"^[a-z]+(?:'[a-z]+)?$")
+WORD_BOUNDARY = r"(?<![A-Za-z'])"
+
+
+def word_points(word: str) -> int:
+    return sum(SCRABBLE_POINTS.get(ch, 0) for ch in word.lower())
+
+
+def mask_clue(sentence: str, display: str) -> str:
+    """Replace the target word (and only the target word) with a blank."""
+    pattern = re.compile(rf"{WORD_BOUNDARY}{re.escape(display)}(?![A-Za-z'])", re.IGNORECASE)
+    masked, count = pattern.subn("_____", sentence)
+    if count != 1:
+        raise ValueError(f"clue sentence must contain target word {display!r} exactly once: {sentence!r}")
+    return masked
+
+
+def main() -> None:
+    clues: dict[str, str] = json.loads((SOURCE_DIR / "clues.json").read_text(encoding="utf-8"))
+    clues = {k.lower(): v for k, v in clues.items()}
+    used_clues: set[str] = set()
+    words: list[dict] = []
+    grades: dict[str, dict] = {}
+
+    for grade in (1, 2, 3):
+        tsv_path = SOURCE_DIR / f"k12reader_grade{grade}.tsv"
+        grade_words: list[dict] = []
+        for order, line in enumerate(tsv_path.read_text(encoding="utf-8").splitlines(), start=1):
+            if not line.strip():
+                continue
+            week_text, position_text, display = line.split("\t")
+            display = display.replace("\u2019", "'").strip()
+            word = display.lower()
+            if not VALID_WORD.fullmatch(word):
+                raise ValueError(f"unexpected character in {display!r} (grade {grade})")
+            clue = clues.get(word)
+            if clue is not None:
+                mask_clue(clue, display)  # fail early if a clue sentence is malformed
+                used_clues.add(word)
+            grade_words.append(
+                {
+                    "id": f"g{grade}-w{int(week_text):02d}-{int(position_text):02d}",
+                    "word": word,
+                    "display": display,
+                    "grade": grade,
+                    "week": int(week_text),
+                    "position": int(position_text),
+                    "order": order,
+                    "points": word_points(word),
+                    "clue": clue,
+                }
+            )
+        words.extend(grade_words)
+        grades[str(grade)] = {
+            "count": len(grade_words),
+            "weeks": 36,
+            "firstOrder": grade_words[0]["order"],
+            "lastOrder": grade_words[-1]["order"],
+        }
+
+    missing = sorted(set(clues) - used_clues)
+    if missing:
+        raise SystemExit(f"clue keys not found in the word bank: {missing}")
+    ids = [w["id"] for w in words]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("duplicate word ids generated")
+
+    payload = {
+        "version": 1,
+        "source": {
+            "name": "K12Reader Grade 1-3 Master Spelling Lists",
+            "urls": [
+                "https://www.k12reader.com/spelling/first-grade-master-spelling-list-r.pdf",
+                "https://stage.k12reader.com/spelling/2nd_grade_spelling_words_master_list.pdf",
+                "https://www.k12reader.com/spelling/3rd-grade-spelling-master-list-r.pdf",
+            ],
+            "note": "Free educational word lists. Duplicate 'not' removed from Grade 1; contractions use straight apostrophes.",
+        },
+        "grades": grades,
+        "words": words,
+    }
+    OUTPUT.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Wrote {len(words)} words across grades 1-3 to {OUTPUT}")
+    print(f"Clue sentences: {len(used_clues)}")
+    for g, meta in grades.items():
+        print(f"  Grade {g}: {meta['count']} words")
+
+
+if __name__ == "__main__":
+    main()

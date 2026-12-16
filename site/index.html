@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Spellbright — Listen. Spell. Remember.</title>
+    <meta
+      name="description"
+      content="A listen-and-spell game for grades 1–3 with big scrabble-style tiles, a local voice, and spaced-repetition reviews."
+    />
+    <meta name="theme-color" content="#f5efe2" />
+    <meta name="color-scheme" content="light" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Spellbright" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="./fonts/fraunces-latin-full-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="./fonts/nunito-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-view="home">
+    <svg class="svg-sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-star" viewBox="0 0 24 24">
+        <path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6z" fill="currentColor" stroke="currentColor" stroke-width="1.5" />
+      </symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24">
+        <path d="M12 1.8c.7 5.6 3.9 8.8 9.5 9.5-5.6.7-8.8 3.9-9.5 9.5-.7-5.6-3.9-8.8-9.5-9.5 5.6-.7 8.8-3.9 9.5-9.5z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24">
+        <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" />
+      </symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24">
+        <path d="M19.5 12h-15M11 5.5L4.5 12 11 18.5" />
+      </symbol>
+      <symbol id="i-speaker" viewBox="0 0 24 24">
+        <path d="M4 9.2v5.6h3.4l5.1 4.2V5L7.4 9.2H4z" fill="currentColor" stroke="currentColor" />
+        <path d="M15.8 8.3a5.2 5.2 0 0 1 0 7.4M18.6 5.6a9 9 0 0 1 0 12.8" />
+      </symbol>
+      <symbol id="i-muted" viewBox="0 0 24 24">
+        <path d="M4 9.2v5.6h3.4l5.1 4.2V5L7.4 9.2H4z" fill="currentColor" stroke="currentColor" />
+        <path d="M16 9.5l5 5M21 9.5l-5 5" />
+      </symbol>
+      <symbol id="i-flame" viewBox="0 0 24 24">
+        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="10.8" cy="10.8" r="6.8" />
+        <path d="M20 20l-4.2-4.2" />
+      </symbol>
+      <symbol id="i-quote" viewBox="0 0 24 24">
+        <path d="M9.7 6.8C6.6 7.9 5 10 5 13.2V17h5.2v-5.2H7.9c.2-1.4 1-2.4 2.7-3l-.9-2zM19.2 6.8c-3.1 1.1-4.7 3.2-4.7 6.4V17H20v-5.2h-2.3c.2-1.4 1-2.4 2.7-3l-1.2-2z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-bulb" viewBox="0 0 24 24">
+        <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </symbol>
+      <symbol id="i-book" viewBox="0 0 24 24">
+        <path d="M2.5 5.5c3.5-1 6.5-.5 9.5 1.5 3-2 6-2.5 9.5-1.5v13c-3.5-1-6.5-.5-9.5 1.5-3-2-6-2.5-9.5-1.5v-13zM12 7v13" />
+      </symbol>
+      <symbol id="i-target" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <circle cx="12" cy="12" r="4.5" />
+        <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 2" />
+      </symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24">
+        <path d="M4 20V10M10 20V4M16 20v-6M20 20H2" />
+      </symbol>
+      <symbol id="i-home" viewBox="0 0 24 24">
+        <path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5M9.5 20v-6h5v6" />
+      </symbol>
+      <symbol id="i-rotate" viewBox="0 0 24 24">
+        <path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7" />
+      </symbol>
+    </svg>
+
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="page-wash" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="#home" class="brand" aria-label="Spellbright home">
+          <span class="brand-tile" aria-hidden="true">S</span>
+          <span class="brand-word">Spellbright</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Main navigation">
+          <a href="#home" class="nav-link" data-nav="home">Home</a>
+          <a href="#words" class="nav-link" data-nav="words">Word shelf</a>
+          <a href="#progress" class="nav-link" data-nav="progress">Progress</a>
+        </nav>
+
+        <div class="header-actions">
+          <div class="streak-chip" id="header-streak" title="Your day streak">
+            <svg class="icon icon-flame" aria-hidden="true"><use href="#i-flame" /></svg>
+            <span id="header-streak-count">0</span>
+            <span class="streak-chip-label">day streak</span>
+          </div>
+          <button class="icon-btn" id="btn-sound" type="button" aria-label="Mute game sounds" aria-pressed="false" title="Game sounds are on">
+            <svg class="icon icon-on" aria-hidden="true"><use href="#i-speaker" /></svg>
+            <svg class="icon icon-off" aria-hidden="true"><use href="#i-muted" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="app-main">
+      <!-- ============================================================ HOME -->
+      <section class="view" id="view-home" data-view="home">
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow">
+              <svg class="icon" aria-hidden="true"><use href="#i-spark" /></svg>
+              Grade 1–3 spelling, made to stick
+            </span>
+            <h1>Listen. Spell.<br /><em>Remember.</em></h1>
+            <p class="lede">
+              Hear a word, build it with big letter tiles, and meet it again right before it slips away.
+            </p>
+
+            <div class="hero-controls">
+              <div class="grade-picker">
+                <span class="picker-label">Practice grade</span>
+                <div class="segmented" id="home-grade-tabs" role="group" aria-label="Choose a practice grade">
+                  <button type="button" data-grade="1">1st</button>
+                  <button type="button" data-grade="2">2nd</button>
+                  <button type="button" data-grade="3">3rd</button>
+                </div>
+              </div>
+
+              <div class="hero-actions">
+                <button class="btn btn-primary btn-xl" id="btn-start" type="button">
+                  <span id="btn-start-label">Start practice</span>
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                </button>
+                <span class="plan-note" id="hero-plan-note">Loading today’s plan…</span>
+              </div>
+            </div>
+
+            <p class="voice-status is-checking" id="voice-status">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="voice-status-text">Checking local voice…</span>
+            </p>
+          </div>
+
+          <div class="hero-art" aria-hidden="true">
+            <div class="art-board">
+              <div class="art-glow"></div>
+              <span class="art-spark s1"><svg><use href="#i-spark" /></svg></span>
+              <span class="art-spark s2"><svg><use href="#i-spark" /></svg></span>
+              <span class="art-spark s3"><svg><use href="#i-spark" /></svg></span>
+
+              <div class="art-say">
+                <span class="art-say-btn">
+                  <svg><use href="#i-speaker" /></svg>
+                </span>
+                <span class="art-say-wave w1"></span>
+                <span class="art-say-wave w2"></span>
+                <span class="art-say-wave w3"></span>
+                <span class="art-say-label">hear it</span>
+              </div>
+
+              <div class="art-rack">
+                <div class="art-tiles">
+                  <span class="deco-tile t1"><b>S</b><i>1</i></span>
+                  <span class="deco-tile t2"><b>P</b><i>3</i></span>
+                  <span class="deco-tile t3"><b>E</b><i>1</i></span>
+                  <span class="deco-tile t4"><b>L</b><i>1</i></span>
+                  <span class="deco-tile t5"><b>L</b><i>1</i></span>
+                </div>
+                <div class="art-wood"><span></span><span></span><span></span></div>
+              </div>
+
+              <div class="art-badge">
+                <svg><use href="#i-star" /></svg>
+                1,439 words
+              </div>
+              <div class="art-note">type it · press Enter</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-strip" aria-label="Your progress at a glance">
+          <div class="stat-card">
+            <span class="stat-icon tint-green"><svg class="icon" aria-hidden="true"><use href="#i-target" /></svg></span>
+            <div class="stat-body">
+              <span class="stat-label">Words mastered</span>
+              <strong class="stat-value" id="home-mastered">0</strong>
+              <span class="stat-sub" id="home-mastered-sub">of 1,439 words</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon tint-coral"><svg class="icon" aria-hidden="true"><use href="#i-flame" /></svg></span>
+            <div class="stat-body">
+              <span class="stat-label">Day streak</span>
+              <strong class="stat-value" id="home-streak">0</strong>
+              <span class="stat-sub" id="home-streak-sub">Practice today to start one</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon tint-gold"><svg class="icon" aria-hidden="true"><use href="#i-star" /></svg></span>
+            <div class="stat-body">
+              <span class="stat-label">Today’s practice</span>
+              <strong class="stat-value"><span id="home-today">0</span><small> / 10</small></strong>
+              <div class="mini-track" aria-hidden="true"><span id="home-today-fill"></span></div>
+              <span class="stat-sub" id="home-today-sub">words right today</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon tint-blue"><svg class="icon" aria-hidden="true"><use href="#i-chart" /></svg></span>
+            <div class="stat-body">
+              <span class="stat-label">Accuracy</span>
+              <strong class="stat-value" id="home-accuracy">—</strong>
+              <span class="stat-sub" id="home-accuracy-sub">after your first answer</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="section" aria-labelledby="grades-heading">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Pick a path</span>
+              <h2 id="grades-heading">Three grades, one growing vocabulary.</h2>
+            </div>
+            <p>Every word comes from a grade-level spelling list, so practice at school and practice at home pull in the same direction.</p>
+          </div>
+
+          <div class="grade-cards" id="home-grade-cards">
+            <article class="grade-card" data-grade="1">
+              <div class="grade-card-top">
+                <span class="grade-badge">1</span>
+                <span class="grade-ready" data-grade-ready>12 ready</span>
+              </div>
+              <h3 data-grade-title>First grade</h3>
+              <p class="grade-desc" data-grade-desc>Sight words, word families, and first everyday words.</p>
+              <div class="grade-progress">
+                <div class="bar" aria-hidden="true"><span data-grade-fill></span></div>
+                <div class="grade-meta">
+                  <span data-grade-mastered>0 / 287 mastered</span>
+                  <span>36 weeks</span>
+                </div>
+              </div>
+              <button class="btn btn-soft btn-card" type="button" data-grade-start="1">
+                Practice Grade 1
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+              </button>
+            </article>
+
+            <article class="grade-card" data-grade="2">
+              <div class="grade-card-top">
+                <span class="grade-badge">2</span>
+                <span class="grade-ready" data-grade-ready>12 ready</span>
+              </div>
+              <h3 data-grade-title>Second grade</h3>
+              <p class="grade-desc" data-grade-desc>Spelling patterns, prefixes, suffixes, and school words.</p>
+              <div class="grade-progress">
+                <div class="bar" aria-hidden="true"><span data-grade-fill></span></div>
+                <div class="grade-meta">
+                  <span data-grade-mastered>0 / 576 mastered</span>
+                  <span>36 weeks</span>
+                </div>
+              </div>
+              <button class="btn btn-soft btn-card" type="button" data-grade-start="2">
+                Practice Grade 2
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+              </button>
+            </article>
+
+            <article class="grade-card" data-grade="3">
+              <div class="grade-card-top">
+                <span class="grade-badge">3</span>
+                <span class="grade-ready" data-grade-ready>12 ready</span>
+              </div>
+              <h3 data-grade-title>Third grade</h3>
+              <p class="grade-desc" data-grade-desc>Tricky patterns, word roots, and confident school words.</p>
+              <div class="grade-progress">
+                <div class="bar" aria-hidden="true"><span data-grade-fill></span></div>
+                <div class="grade-meta">
+                  <span data-grade-mastered>0 / 576 mastered</span>
+                  <span>36 weeks</span>
+                </div>
+              </div>
+              <button class="btn btn-soft btn-card" type="button" data-grade-start="3">
+                Practice Grade 3
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+              </button>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="how-heading">
+          <div class="how-card">
+            <div class="how-head">
+              <span class="eyebrow">Why it sticks</span>
+              <h2 id="how-heading">Little and often beats cramming.</h2>
+              <p>Spellbright is built around three tiny steps, then a schedule that remembers what you need.</p>
+            </div>
+
+            <div class="how-steps">
+              <div class="how-step">
+                <span class="step-num">1</span>
+                <span class="how-icon tint-green"><svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg></span>
+                <h3>Hear it</h3>
+                <p>The bundled voice says the word out loud. Press <kbd>Space</kbd> any time you need to hear it again.</p>
+              </div>
+              <div class="how-step">
+                <span class="step-num">2</span>
+                <span class="how-icon tint-gold"><svg class="icon" aria-hidden="true"><use href="#i-star" /></svg></span>
+                <h3>Build it</h3>
+                <p>Type the letters and watch scrabble-style tiles click into place. Press <kbd>Enter</kbd> to check your word.</p>
+              </div>
+              <div class="how-step">
+                <span class="step-num">3</span>
+                <span class="how-icon tint-coral"><svg class="icon" aria-hidden="true"><use href="#i-rotate" /></svg></span>
+                <h3>Remember it</h3>
+                <p>Spaced reviews bring each word back at the right moment, a little later each time you get it right.</p>
+              </div>
+            </div>
+
+            <div class="interval-strip" aria-label="Example review schedule for a word answered correctly">
+              <span class="interval-title">A word you know well comes back after</span>
+              <div class="intervals">
+                <span class="interval"><b>1</b> day</span>
+                <svg class="icon interval-arrow" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                <span class="interval"><b>3</b> days</span>
+                <svg class="icon interval-arrow" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                <span class="interval"><b>8</b> days</span>
+                <svg class="icon interval-arrow" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+                <span class="interval interval-mastered"><b>20</b> days <i>mastered</i></span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ======================================================== PRACTICE -->
+      <section class="view" id="view-practice" data-view="practice" hidden>
+        <div class="practice-wrap">
+          <div class="practice-top">
+            <button class="round-btn" id="practice-exit" type="button" aria-label="Leave practice" title="Back to home">
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-left" /></svg>
+            </button>
+
+            <div class="practice-pills">
+              <span class="pill pill-grade" id="practice-grade-pill">Grade 1</span>
+              <span class="pill pill-state state-new" id="word-state-pill">New word</span>
+            </div>
+
+            <div class="practice-progress">
+              <div class="practice-progress-text">
+                <span id="practice-progress-label">Word 1 of 12</span>
+                <span class="practice-score" id="practice-score-label">0 pts</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" id="practice-progress-track">
+                <span id="practice-progress-fill"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="board-wrap" id="board-wrap">
+            <div class="board" id="board">
+              <div class="board-top">
+                <div class="say-group">
+                  <button class="say-btn" id="btn-say" type="button" aria-label="Hear the word again" title="Hear it again (Space)">
+                    <svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg>
+                  </button>
+                  <div class="say-copy">
+                    <span class="say-kicker">Listen &amp; spell</span>
+                    <span class="say-hint" id="say-hint">Press <kbd>Space</kbd> to hear it again</span>
+                  </div>
+                </div>
+                <div class="worth-chip" id="worth-chip">Worth <b id="worth-value">0</b> pts</div>
+              </div>
+
+              <div class="tiles-zone" id="tiles-zone">
+                <div class="tiles-row" id="tiles-row" aria-hidden="true"></div>
+                <input
+                  class="type-input"
+                  id="type-input"
+                  type="text"
+                  inputmode="text"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  maxlength="32"
+                  aria-label="Type the word you hear"
+                />
+              </div>
+
+              <div class="clue-box" id="clue-box" hidden>
+                <div class="clue-main">
+                  <span class="clue-tag"><svg class="icon" aria-hidden="true"><use href="#i-quote" /></svg> Sentence clue</span>
+                  <p id="clue-text"></p>
+                </div>
+                <button class="clue-replay" id="btn-clue-replay" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="#i-speaker" /></svg>
+                  Hear sentence
+                </button>
+              </div>
+
+              <div class="feedback" id="feedback" aria-live="polite">
+                <span class="feedback-icon" id="feedback-icon" aria-hidden="true"></span>
+                <span class="feedback-text" id="feedback-text">Type the word you hear.</span>
+              </div>
+            </div>
+
+            <div class="practice-actions" id="practice-actions">
+              <button class="btn btn-primary btn-check" id="btn-check" type="button">
+                <span id="btn-check-label">Check word</span>
+                <kbd>Enter</kbd>
+              </button>
+              <button class="btn btn-soft" id="btn-clue" type="button" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-quote" /></svg>
+                Sentence clue
+              </button>
+              <button class="btn btn-soft" id="btn-hint" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#i-bulb" /></svg>
+                First letter
+              </button>
+            </div>
+
+            <p class="practice-tip" id="practice-tip">
+              <kbd>Enter</kbd> checks your word <span class="dot-sep">·</span> <kbd>Backspace</kbd> fixes a letter
+              <span class="dot-sep">·</span> <kbd>Space</kbd> repeats the word
+            </p>
+          </div>
+
+          <div class="empty-card" id="practice-empty" hidden>
+            <span class="empty-art" aria-hidden="true">
+              <span class="deco-tile t-a"><b>A</b><i>1</i></span>
+              <span class="deco-tile t-star"><svg><use href="#i-star" /></svg></span>
+            </span>
+            <h2 id="empty-title">All caught up!</h2>
+            <p id="empty-text"></p>
+            <div class="empty-actions">
+              <button class="btn btn-primary btn-xl" id="btn-empty-primary" type="button">Back home</button>
+              <button class="btn btn-soft btn-xl" id="btn-empty-secondary" type="button">Word shelf</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= SUMMARY -->
+      <section class="view" id="view-summary" data-view="summary" hidden>
+        <div class="summary-card">
+          <div class="summary-top">
+            <span class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-spark" /></svg> Session complete</span>
+            <h1 id="summary-title">Brilliant spelling!</h1>
+            <p class="summary-sub" id="summary-sub">You practiced 12 words.</p>
+          </div>
+
+          <div class="summary-stats">
+            <div class="summary-stat">
+              <span class="summary-stat-icon tint-green"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></span>
+              <span class="summary-stat-label">First try</span>
+              <strong id="sum-first-try">0 / 12</strong>
+            </div>
+            <div class="summary-stat">
+              <span class="summary-stat-icon tint-gold"><svg class="icon" aria-hidden="true"><use href="#i-star" /></svg></span>
+              <span class="summary-stat-label">Points</span>
+              <strong id="sum-points">0</strong>
+            </div>
+            <div class="summary-stat">
+              <span class="summary-stat-icon tint-blue"><svg class="icon" aria-hidden="true"><use href="#i-target" /></svg></span>
+              <span class="summary-stat-label">Accuracy</span>
+              <strong id="sum-accuracy">—</strong>
+            </div>
+            <div class="summary-stat">
+              <span class="summary-stat-icon tint-coral"><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg></span>
+              <span class="summary-stat-label">Time</span>
+              <strong id="sum-time">0:00</strong>
+            </div>
+          </div>
+
+          <div class="summary-words-wrap">
+            <div class="summary-words-head">
+              <h2>Words from this session</h2>
+              <div class="summary-legend">
+                <span><i class="legend-dot ok"></i> First try</span>
+                <span><i class="legend-dot again"></i> Needed a retry</span>
+              </div>
+            </div>
+            <div class="summary-words" id="summary-words"></div>
+          </div>
+
+          <p class="summary-next" id="summary-next"></p>
+
+          <div class="summary-actions">
+            <button class="btn btn-primary btn-xl" id="btn-practice-more" type="button">
+              Practice more
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg>
+            </button>
+            <a class="btn btn-soft btn-xl" href="#home" id="btn-summary-home">Back home</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================== WORDS -->
+      <section class="view" id="view-words" data-view="words" hidden>
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Word shelf</span>
+            <h1 class="page-title">Every word, one shelf.</h1>
+            <p class="page-lede">Browse the Grade 1–3 lists, see what you’ve mastered, and tap any speaker to hear a word.</p>
+          </div>
+        </div>
+
+        <div class="shelf-controls">
+          <div class="shelf-row">
+            <div class="segmented grade-tabs" id="words-grade-tabs" role="group" aria-label="Choose a grade">
+              <button type="button" data-grade="1">Grade 1</button>
+              <button type="button" data-grade="2">Grade 2</button>
+              <button type="button" data-grade="3">Grade 3</button>
+            </div>
+            <label class="search-box">
+              <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
+              <input id="words-search" type="search" placeholder="Find a word…" aria-label="Search words" autocomplete="off" spellcheck="false" />
+            </label>
+          </div>
+          <div class="shelf-row shelf-row-bottom">
+            <div class="filter-chips" id="words-status-chips" role="group" aria-label="Filter words by status">
+              <button type="button" data-status="all" class="is-active">All</button>
+              <button type="button" data-status="new">New</button>
+              <button type="button" data-status="learning">Learning</button>
+              <button type="button" data-status="mastered">Mastered</button>
+            </div>
+            <span class="shelf-count" id="words-count">Loading words…</span>
+          </div>
+        </div>
+
+        <div class="word-grid" id="words-grid" aria-live="polite"></div>
+
+        <div class="shelf-empty" id="words-empty" hidden>
+          <span class="empty-art small" aria-hidden="true">
+            <span class="deco-tile t-a"><b>?</b><i>0</i></span>
+          </span>
+          <h3>No words on this shelf yet.</h3>
+          <p id="words-empty-text">Try a different filter or search.</p>
+          <button class="btn btn-soft" id="btn-words-clear" type="button">Clear filters</button>
+        </div>
+
+        <div class="shelf-more">
+          <button class="btn btn-soft btn-more" id="words-more" type="button" hidden>Show more words</button>
+        </div>
+      </section>
+
+      <!-- ======================================================== PROGRESS -->
+      <section class="view" id="view-progress" data-view="progress" hidden>
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Progress</span>
+            <h1 class="page-title">Look how far you’ve grown.</h1>
+            <p class="page-lede">Every review nudges a word closer to mastered. Here’s the whole garden.</p>
+          </div>
+        </div>
+
+        <div class="progress-stats">
+          <div class="stat-card">
+            <span class="stat-icon tint-coral"><svg class="icon" aria-hidden="true"><use href="#i-flame" /></svg></span>
+            <div class="stat-body">
+              <span class="stat-label">Day streak</span>
+              <strong class="stat-value" id="p-streak">0</strong>
+              <span class="stat-sub" id="p-streak-sub">Practice today to start one</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon tint-green"><svg class="icon" aria-hidden="true"><use href="#i-target" /></svg></span>
+            <div class="stat-body">
+              <span class="stat-label">Words mastered</span>
+              <strong class="stat-value"><span id="p-mastered">0</span><small id="p-mastered-of"> / 1,439</small></strong>
+              <span class="stat-sub" id="p-mastered-sub">Three weeks of remembering</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon tint-blue"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></span>
+            <div class="stat-body">
+              <span class="stat-label">Accuracy</span>
+              <strong class="stat-value" id="p-accuracy">—</strong>
+              <span class="stat-sub" id="p-accuracy-sub">after your first answer</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon tint-gold"><svg class="icon" aria-hidden="true"><use href="#i-book" /></svg></span>
+            <div class="stat-body">
+              <span class="stat-label">Answers given</span>
+              <strong class="stat-value" id="p-answers">0</strong>
+              <span class="stat-sub" id="p-answers-sub">0 correct so far</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-grid">
+          <section class="card grade-breakdown" aria-labelledby="grade-breakdown-heading">
+            <div class="card-heading">
+              <h2 id="grade-breakdown-heading">Grade by grade</h2>
+              <p>Mastered words count toward your total.</p>
+            </div>
+            <div id="progress-grades"></div>
+            <div class="breakdown-legend">
+              <span><i class="legend-dot mastered"></i> Mastered</span>
+              <span><i class="legend-dot learning"></i> Learning</span>
+              <span><i class="legend-dot new"></i> New</span>
+            </div>
+          </section>
+
+          <section class="card activity-card" aria-labelledby="activity-heading">
+            <div class="card-heading">
+              <h2 id="activity-heading">Last 14 days</h2>
+              <p>Words you got right each day.</p>
+            </div>
+            <div class="activity-chart" id="activity-chart" role="img" aria-label="No activity yet"></div>
+            <p class="activity-summary" id="activity-summary">Your first session starts the chart.</p>
+          </section>
+        </div>
+
+        <section class="card method-card" aria-labelledby="method-heading">
+          <div class="method-copy">
+            <span class="eyebrow">Spaced repetition</span>
+            <h2 id="method-heading">Right word. Right moment.</h2>
+            <p>
+              Spellbright keeps a tiny schedule for every word. A first-try answer moves a word further into the future.
+              A miss brings it back for another go and shortens its next interval. Words become <strong>mastered</strong>
+              after a run of spaced correct answers, once the next review is at least two weeks away.
+            </p>
+          </div>
+          <div class="method-timeline" aria-label="Example schedule for a word answered correctly every time">
+            <div class="method-node">
+              <b>Day 1</b>
+              <span>Learn it</span>
+            </div>
+            <div class="method-line"></div>
+            <div class="method-node">
+              <b>Day 2</b>
+              <span>1-day review</span>
+            </div>
+            <div class="method-line"></div>
+            <div class="method-node">
+              <b>Day 5</b>
+              <span>3-day review</span>
+            </div>
+            <div class="method-line"></div>
+            <div class="method-node">
+              <b>Day 13</b>
+              <span>8-day review</span>
+            </div>
+            <div class="method-line"></div>
+            <div class="method-node is-mastered">
+              <b>Day 33</b>
+              <span>Review → mastered</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="danger-zone">
+          <button class="link-btn" id="btn-export-backup" type="button">Download backup</button>
+          <span class="danger-sep" aria-hidden="true">·</span>
+          <button class="link-btn" id="btn-import-backup" type="button">Restore backup</button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden />
+          <span class="danger-sep" aria-hidden="true">·</span>
+          <button class="link-btn" id="btn-reset-open" type="button">Reset all progress</button>
+          <p class="storage-note">Progress is saved in this browser only. Download a backup before clearing site data or switching devices.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="brand-tile tiny" aria-hidden="true">S</span>
+          <div>
+            <strong>Spellbright</strong>
+            <span>Listen. Spell. Remember.</span>
+          </div>
+        </div>
+        <p>
+          Word lists adapted from
+          <a href="https://www.k12reader.com/spelling-worksheets/" target="_blank" rel="noreferrer noopener">K12Reader’s free Grade 1–3 master spelling lists</a>.
+          Phonon voice clips are pre-generated and bundled with the app. Progress stays in this browser.
+        </p>
+      </div>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <div class="modal-backdrop" id="modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
+        <span class="modal-icon" aria-hidden="true">
+          <svg class="icon"><use href="#i-rotate" /></svg>
+        </span>
+        <h2 id="modal-title">Reset all progress?</h2>
+        <p id="modal-desc">
+          This clears every word’s review schedule, your streak, and your answer history in this browser. Your word lists
+          and audio stay. Download a backup first if you might want them back. This cannot be undone.
+        </p>
+        <div class="modal-actions">
+          <button class="btn btn-soft" id="btn-reset-cancel" type="button">Keep my progress</button>
+          <button class="btn btn-danger" id="btn-reset-confirm" type="button">Reset everything</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

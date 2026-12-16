@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "voice": "Hadley",
+  "model": "gradium/phonon-31m-en",
+  "format": "opus",
+  "extension": "ogg",
+  "mime": "audio/ogg",
+  "bitrate": "32k",
+  "sampleRate": 24000,
+  "wordClips": 1439,
+  "clueClips": 71,
+  "generatedAt": "2026-12-16T18:55:46+00:00"
+}
