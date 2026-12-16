@@ -56,7 +56,35 @@ test("audio manifest and every clip exist on disk", () => {
   assert.equal(manifest.mime, "audio/ogg");
   assert.equal(manifest.wordClips, 2950);
   assert.equal(manifest.clueClips, 92);
-  assert.deepEqual(manifest.overrides, { argue: "arg-yoo", hat: "hat.", is: "is!", jar: "jar!" });
+  assert.deepEqual(manifest.overrides, {
+    add: "add!",
+    ago: "a-go?",
+    argue: "arg-yoo",
+    arms: "arms!",
+    cold: "kold!",
+    colt: "koe-lt",
+    dough: "doeuh",
+    few: "few!",
+    fig: "fig!",
+    germ: "jerm",
+    gone: "gone.",
+    hat: "hat.",
+    honk: "hawnk!",
+    is: "is!",
+    jar: "jar!",
+    land: "land!",
+    laugh: "laf!",
+    likable: "likable.",
+    mind: "mind!",
+    old: "old!",
+    tornado: "tornado!",
+    valuable: "valuable!",
+    wash: "wahsh",
+    wind: "wind!",
+  });
+  for (const word of Object.keys(manifest.overrides)) {
+    assert.ok(bank.words.some((entry) => entry.word === word), `override key ${word} exists in word bank`);
+  }
   let total = 0;
   let missing = 0;
   for (const word of bank.words) {

@@ -10,10 +10,30 @@
   "wordClips": 2950,
   "clueClips": 92,
   "overrides": {
+    "add": "add!",
+    "ago": "a-go?",
     "argue": "arg-yoo",
+    "arms": "arms!",
+    "cold": "kold!",
+    "colt": "koe-lt",
+    "dough": "doeuh",
+    "few": "few!",
+    "fig": "fig!",
+    "germ": "jerm",
+    "gone": "gone.",
     "hat": "hat.",
+    "honk": "hawnk!",
     "is": "is!",
-    "jar": "jar!"
+    "jar": "jar!",
+    "land": "land!",
+    "laugh": "laf!",
+    "likable": "likable.",
+    "mind": "mind!",
+    "old": "old!",
+    "tornado": "tornado!",
+    "valuable": "valuable!",
+    "wash": "wahsh",
+    "wind": "wind!"
   },
-  "generatedAt": "2026-12-16T21:01:41+00:00"
+  "generatedAt": "2026-12-16T21:22:20+00:00"
 }

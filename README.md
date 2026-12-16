@@ -108,10 +108,30 @@ The generator writes `site/audio/manifest.json` with the voice, model, format, e
 
 ```json
 {
+  "add": "add!",
+  "ago": "a-go?",
   "argue": "arg-yoo",
+  "arms": "arms!",
+  "cold": "kold!",
+  "colt": "koe-lt",
+  "dough": "doeuh",
+  "few": "few!",
+  "fig": "fig!",
+  "germ": "jerm",
+  "gone": "gone.",
   "hat": "hat.",
+  "honk": "hawnk!",
   "is": "is!",
-  "jar": "jar!"
+  "jar": "jar!",
+  "land": "land!",
+  "laugh": "laf!",
+  "likable": "likable.",
+  "mind": "mind!",
+  "old": "old!",
+  "tornado": "tornado!",
+  "valuable": "valuable!",
+  "wash": "wahsh",
+  "wind": "wind!"
 }
 ```
 
@@ -119,14 +139,16 @@ The generator writes `site/audio/manifest.json` with the voice, model, format, e
 - `is` picked up an extra trailing syllable → punctuation tweak `is!`.
 - `argue` was being pronounced like “argan” → phonetic respelling `arg-yoo`.
 - `jar` came out garbled (STT heard “charcoal”) → punctuation tweak `jar!`.
+- Grade 2 batch touch-ups: `add!`, `old!`, `few!`, `mind!`, `land!`, `wind!`, `tornado!`, `arms!`, `valuable!`, `gone.`, `likable.` and `fig!` force a clean ending; `a-go?` fixes `ago` (heard as “I’ll go”); `jerm` for `germ`, `wahsh` for `wash`, `laf!` for `laugh`, `doeuh` for `dough`, `hawnk!` for `honk`, and `koe-lt` for `colt` prevent misreadings. Standard spellings that already synthesized cleanly (`suburban`, `pole`, `multiply`, `brushes`, `pentagon`, `compass`) were regenerated without overrides; the local STT still maps isolated `pole` to “Paul” (near-homophone).
 
-All four were regenerated and checked against the local speech-to-text model (`Hat`, `Is`, `Argue`, `Jar`).
+All overridden words were regenerated and checked against the local speech-to-text model (`Add`, `A go`, `Arms`, `Cold`, `Colt`, `Doe`, `Few`, `Fig`, `Germ`, `Gone`, `Honk`, `Land`, `Laugh`, `Likable`, `Mind`, `Old`, `Tornado`, `Valuable`, `Wash`, `Wind`; `Argue`, `Hat`, `Is`, `Jar`). The Grade 2 batch regenerated 26 words (30 clips including cross-grade repeats).
 
 To regenerate individual clips without touching the rest:
 
 ```sh
 python3 scripts/generate_audio.py --only argue
 python3 scripts/generate_audio.py --only is,hat,jar
+python3 scripts/generate_audio.py --only add,pole,cold,suburban,old,few,germ,ago,mind,land,wind,multiply,tornado,wash,brushes,laugh,dough,gone,honk,colt,arms,pentagon,likable,valuable,compass,fig
 python3 scripts/generate_audio.py --only photosynthesis        # word + clue clip
 ```
 
