@@ -165,7 +165,17 @@ Some words pronounce better in context than as isolated TTS input. `scripts/sour
 python3 scripts/extract_word_from_clue.py
 ```
 
-The script decodes the clue clip to 24 kHz mono, trims that slice with short fades and a little lead/tail silence, then re-encodes it with the manifest’s format/bitrate into `site/audio/words/`. Cross-grade duplicates get the same snippet. Current snippet extracts cover **13 words / 17 word clips**: `our`, `suburban`, `ago`, `spot`, `multiply`, `brushes`, `colt`, `attention`, `pentagon`, `likable`, `valuable`, `compass`, `fig`. Re-run it after regenerating their clue clips or word clips.
+The script decodes the clue clip to 24 kHz mono, trims that slice with short fades and a little lead/tail silence, then re-encodes it with the manifest’s format/bitrate into `site/audio/words/`. Cross-grade duplicates get the same snippet. Current snippet extract covers **`suburban`** (two clips: `g2-w07-13`, `g4-w10-17`). Re-run it after regenerating that clue clip or word clip.
+
+### Kokoro isolated-word touch-ups
+
+Selected isolated words are regenerated through the local Kokoro-82M server using `scripts/source/word_from_kokoro.json`. Run:
+
+```sh
+python3 scripts/generate_kokoro_word_clips.py --voice af_heart --tts-url http://127.0.0.1:5809/v1
+```
+
+It requests each word as isolated Kokoro speech, re-encodes with the manifest’s format/bitrate, and writes every matching cross-grade word entry. Current Kokoro touch-ups cover **12 words / 15 word clips**: `our`, `ago`, `spot`, `multiply`, `brushes`, `colt`, `attention`, `pentagon`, `likable`, `valuable`, `compass`, `fig` (`colt` uses `colt;` to sharpen the final consonant).
 
 ### Regenerating all audio
 
@@ -331,7 +341,8 @@ scripts/source/k12reader_grade1.tsv … k12reader_grade5.tsv
 scripts/source/clues.json             # homophone clues + auto-reveal in placement
 scripts/source/sentence_clues.json    # general Grade 2+ sentence clues
 scripts/source/audio_overrides.json
-scripts/source/word_from_clue.json    # sentence-snippet timings for selected word clips
+scripts/source/word_from_clue.json    # sentence-snippet timing for suburban word clips
+scripts/source/word_from_kokoro.json  # selected isolated-word Kokoro touch-ups
 scripts/source/wordbank.json          # generated canonical bank
 ```
 
@@ -381,6 +392,7 @@ There is no runtime configuration. Everything is captured at build time:
 - Review page → `site/listen.html` + `site/listen.css` + `site/listen.js`
 - Pronunciation tweaks → `scripts/source/audio_overrides.json` (Phonon)
 - Sentence-snippet word clips → `scripts/source/word_from_clue.json` + `scripts/extract_word_from_clue.py`
+- Kokoro isolated-word touch-ups → `scripts/source/word_from_kokoro.json` + `scripts/generate_kokoro_word_clips.py`
 - Word list and clues → `site/wordbank.json`
 - TTS endpoint/credentials → generator process only; nothing secret is stored in `site/`
 
