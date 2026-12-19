@@ -1,0 +1,67 @@
+{
+  "ago": {
+    "sourceId": "g2-w13-16",
+    "start": 1.68,
+    "end": 2.0
+  },
+  "attention": {
+    "sourceId": "g2-w32-14",
+    "start": 0.72,
+    "end": 1.2
+  },
+  "brushes": {
+    "sourceId": "g2-w21-06",
+    "start": 0.95,
+    "end": 1.38
+  },
+  "colt": {
+    "sourceId": "g2-w28-03",
+    "start": 0.56,
+    "end": 1.01
+  },
+  "compass": {
+    "sourceId": "g2-w35-14",
+    "start": 0.31,
+    "end": 0.75
+  },
+  "fig": {
+    "sourceId": "g2-w36-14",
+    "start": 0.38,
+    "end": 0.72
+  },
+  "likable": {
+    "sourceId": "g2-w35-01",
+    "start": 1.18,
+    "end": 1.73
+  },
+  "multiply": {
+    "sourceId": "g2-w18-16",
+    "start": 0.4,
+    "end": 1.04
+  },
+  "our": {
+    "sourceId": "g2-w04-04",
+    "start": 0.51,
+    "end": 0.71
+  },
+  "pentagon": {
+    "sourceId": "g2-w34-12",
+    "start": 0.24,
+    "end": 0.96
+  },
+  "spot": {
+    "sourceId": "g2-w18-05",
+    "start": 0.95,
+    "end": 1.28
+  },
+  "suburban": {
+    "sourceId": "g2-w07-13",
+    "start": 1.16,
+    "end": 1.7
+  },
+  "valuable": {
+    "sourceId": "g2-w35-11",
+    "start": 1.52,
+    "end": 2.0
+  }
+}

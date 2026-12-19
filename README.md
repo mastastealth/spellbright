@@ -157,6 +157,16 @@ python3 scripts/generate_audio.py --only photosynthesis        # word + clue cli
 
 `--only` accepts words or ids and only works while the voice/model/format settings match the manifest.
 
+### Snipping word clips from example sentences
+
+Some words pronounce better in context than as isolated TTS input. `scripts/source/word_from_clue.json` maps a word to the clue clip it comes from plus start/end seconds. Run:
+
+```sh
+python3 scripts/extract_word_from_clue.py
+```
+
+The script decodes the clue clip to 24 kHz mono, trims that slice with short fades and a little lead/tail silence, then re-encodes it with the manifest’s format/bitrate into `site/audio/words/`. Cross-grade duplicates get the same snippet. Current snippet extracts cover **13 words / 17 word clips**: `our`, `suburban`, `ago`, `spot`, `multiply`, `brushes`, `colt`, `attention`, `pentagon`, `likable`, `valuable`, `compass`, `fig`. Re-run it after regenerating their clue clips or word clips.
+
 ### Regenerating all audio
 
 Requirements: Python 3.11+ (stdlib only for the generator), `ffmpeg` with `libopus`/`libmp3lame`, and a TTS server. The default is the local Phonon server at `http://127.0.0.1:5808/v1` (`gradium/phonon-31m-en`, voice `Hadley`).
@@ -321,6 +331,7 @@ scripts/source/k12reader_grade1.tsv … k12reader_grade5.tsv
 scripts/source/clues.json             # homophone clues + auto-reveal in placement
 scripts/source/sentence_clues.json    # general Grade 2+ sentence clues
 scripts/source/audio_overrides.json
+scripts/source/word_from_clue.json    # sentence-snippet timings for selected word clips
 scripts/source/wordbank.json          # generated canonical bank
 ```
 
@@ -369,6 +380,7 @@ There is no runtime configuration. Everything is captured at build time:
 - Optional per-grade voice regen (Kokoro) → `scripts/generate_kokoro_audio.py` + `wordVoices` in `site/audio/manifest.json`
 - Review page → `site/listen.html` + `site/listen.css` + `site/listen.js`
 - Pronunciation tweaks → `scripts/source/audio_overrides.json` (Phonon)
+- Sentence-snippet word clips → `scripts/source/word_from_clue.json` + `scripts/extract_word_from_clue.py`
 - Word list and clues → `site/wordbank.json`
 - TTS endpoint/credentials → generator process only; nothing secret is stored in `site/`
 
