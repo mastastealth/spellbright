@@ -2,6 +2,7 @@
   "name": "spellbright",
   "version": "2.1.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "description": "A listen-and-spell typing game for grades 1-5 with a placement test, spaced repetition, and pre-generated voice clips, built for static hosting.",
   "scripts": {

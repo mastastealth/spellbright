@@ -407,3 +407,11 @@ There is no runtime configuration. Everything is captured at build time:
 - TTS endpoint/credentials → generator process only; nothing secret is stored in `site/`
 
 For the generator, set `SPELLBRIGHT_TTS_URL`, `SPELLBRIGHT_TTS_MODEL`, and `SPELLBRIGHT_TTS_VOICE` if you prefer environment variables over flags.
+
+## License
+
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
+Original Spellbright code, documentation, and generated assets are available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE), based on <https://github.com/the-shop/mitnc>. This is a source-available license, not OSI open source; it excludes Anthropic, PBC and its affiliates from all rights.
+
+Third-party materials keep their own terms: K12Reader word lists are adapted from K12Reader, and model weights/runtime tools (Phonon, Kokoro, etc.) are not relicensed here.
